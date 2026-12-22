@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power Transformer Design Studio — IS 2026 / IEC 60076</title>
+  <link rel="stylesheet" href="./assets/tailwind.min.css" />
+  <link rel="stylesheet" href="./assets/fonts.css" />
+  <script src="./assets/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #060b16;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      border-radius: 0.75rem;
+    }
+    .subcard {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      border-radius: 0.625rem;
+    }
+    .formula-box {
+      background: #020617;
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .preset-btn.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      font-weight: 600;
+    }
+    input[type="number"], select, input[type="text"] {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 0.375rem 0.625rem;
+      color: #f1f5f9;
+      outline: none;
+      width: 100%;
+    }
+    input[type="number"]:focus, select:focus, input[type="text"]:focus {
+      border-color: #38bdf8;
+    }
+    @media print {
+      header, nav, #tab-inputs, #tab-core, #tab-windings, #tab-losses, #tab-thermal, #tab-glossary, .no-print { display: none !important; }
+      #tab-gtp { display: block !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card, .subcard { background: #fff !important; border: 1px solid #ccc !important; color: #000 !important; }
+      .text-sky-300, .text-emerald-300, .text-amber-300, .text-cyan-300, .text-slate-100, .text-slate-200, .text-slate-300 { color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+    <div class="mx-auto max-w-[1440px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 10h18M3 14h18"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold text-slate-100 leading-tight">
+            Power Transformer Design Studio
+            <span id="hdrSpec" class="text-sky-400 mono text-xs ml-1.5">10 MVA &bull; 33/11 kV &bull; Dyn11 &bull; 50 Hz</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Complete Core, Winding, %Z, Losses, Dielectric, Forces, Cooling &amp; Formula Reference (IS 2026 / IEC 60076)</p>
+        </div>
+      </div>
+
+      <!-- Quick Transformer Presets -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-slate-400 hidden sm:inline mr-1">Preset:</span>
+        <span id="customBadge" class="hidden px-2 py-1 rounded-md border border-sky-500/40 bg-sky-500/15 text-sky-300 mono text-[10.5px] font-semibold">Custom</span>
+        <button type="button" data-preset="0.1" class="preset-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 mono">100 kVA 11/0.433</button>
+        <button type="button" data-preset="1.6" class="preset-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 mono">1.6 MVA 11/0.433</button>
+        <button type="button" data-preset="5" class="preset-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 mono">5 MVA 33/11</button>
+        <button type="button" data-preset="10" class="preset-btn active px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 mono">10 MVA 33/11</button>
+        <button type="button" data-preset="100" class="preset-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 mono">100 MVA 220/132</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-[1440px] px-3 sm:px-4 py-3 space-y-3 flex-1">
+
+    <!-- Live KPI Summary Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs mono">
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Volts / Turn (E<sub>t</sub>)</span>
+        <span id="kpiEt" class="text-sm font-bold text-sky-300 mt-0.5">55.2 V</span>
+      </div>
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Core Dia (d) / Area</span>
+        <span id="kpiCore" class="text-sm font-bold text-cyan-300 mt-0.5">468 mm</span>
+      </div>
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Impedance (%Z)</span>
+        <span id="kpiZ" class="text-sm font-bold text-amber-300 mt-0.5">8.02%</span>
+      </div>
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">No-Load Loss (P<sub>0</sub>)</span>
+        <span id="kpiP0" class="text-sm font-bold text-emerald-300 mt-0.5">8.4 kW</span>
+      </div>
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Load Loss (P<sub>k</sub> 75&deg;C)</span>
+        <span id="kpiPk" class="text-sm font-bold text-rose-300 mt-0.5">53.2 kW</span>
+      </div>
+      <div class="card px-3 py-2 flex flex-col justify-between">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider">Max Efficiency (&eta;)</span>
+        <span id="kpiEff" class="text-sm font-bold text-teal-300 mt-0.5">99.48%</span>
+      </div>
+    </section>
+
+    <!-- Primary Workspace Navigation Tabs -->
+    <nav class="card p-1.5 flex flex-wrap items-center justify-between gap-2 text-xs" aria-label="Transformer design tabs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-tab="inputs" class="tab-btn active px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">1. Design Inputs</button>
+        <button type="button" data-tab="core" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">2. Core &amp; Frame</button>
+        <button type="button" data-tab="windings" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">3. Windings &amp; OLTC</button>
+        <button type="button" data-tab="losses" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">4. %Z, Losses &amp; Curves</button>
+        <button type="button" data-tab="thermal" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">5. E-Field, Forces &amp; Tank</button>
+        <button type="button" data-tab="glossary" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300 hover:bg-slate-800/80">6. Parameter &amp; Formula Guide</button>
+        <button type="button" data-tab="gtp" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-emerald-300 hover:bg-slate-800/80">7. BOM, GTP &amp; Protection</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="designStatusBadge" class="px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 mono text-[11px]">IS 2026 Checks: OK</span>
+        <button id="btnSendTo3D" type="button" title="Push this exact design into the 3D Physics & Fault Visualizer" class="px-2.5 py-1 rounded-md border border-sky-500/50 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-[11px] font-semibold transition">Visualize in 3D &rarr;</button>
+      </div>
+    </nav>
+
+<section id="model-assumptions" class="card p-4 space-y-3 border border-amber-500/30"><div class="flex justify-between gap-2"><div><h2 class="text-sm font-bold text-amber-200">Model assumptions and limits</h2><p class="text-xs text-slate-400">Engineering estimate traceability and validation references</p></div><span class="text-[10px] text-amber-300">PRELIMINARY MODEL</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Electrical quantities / turns</h3><p class="text-slate-300">Three-phase current: <span class="mono">I=S/(√3VLL)</span>; sinusoidal EMF: <span class="mono">E=4.44fNΦm</span>; flux density: <span class="mono">B=Φm/Ai</span>. Vector group controls phase/line conversion. Turn rounding creates ratio error.</p><p class="text-slate-400">Equation-derived. Kulkarni &amp; Khaparde, <i>Transformer Engineering</i> (2004), Ch. 1–2.</p></div>
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Core / winding geometry</h3><p class="text-slate-300"><span class="mono">K√S</span> volts/turn, stacking/window factors, core-shape factor, current density and winding build are design assumptions, not universal limits. Actual geometry depends on materials, insulation and ducts.</p><p class="text-slate-400">Indicative sizing; verify vendor data and drawings. Kulkarni &amp; Khaparde, Ch. 2, 8–10.</p></div>
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Losses / impedance</h3><p class="text-slate-300">Copper loss: <span class="mono">Pcu=ΣI²R</span>. Core/stray-loss factors are assumed or entered. <span class="mono">Z%=√(R%²+X%²)</span> is algebraic; leakage X and X/R are geometry-dependent.</p><p class="text-slate-400">Correlate with routine tests. Kulkarni &amp; Khaparde, Ch. 3–5; <a href="https://webstore.iec.ch/en/publication/588" target="_blank" rel="noopener" class="text-sky-300 underline">IEC 60076-1:2011</a>.</p></div>
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Short-circuit forces</h3><p class="text-slate-300">For fixed geometry, electromagnetic force scales approximately with <span class="mono">I²</span>. Displayed forces/stresses are simplified—not transient FEM or withstand verification.</p><p class="text-slate-400">Kulkarni &amp; Khaparde, Ch. 6; <a href="https://webstore.iec.ch/en/publication/603" target="_blank" rel="noopener" class="text-sky-300 underline">IEC 60076-5:2006</a>.</p></div>
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Thermal model</h3><p class="text-slate-300">Oil/winding rises use simplified coefficients and assumed cooling; they are not a calibrated hot-spot model without test correlation.</p><p class="text-slate-400"><a href="https://webstore.iec.ch/en/publication/599" target="_blank" rel="noopener" class="text-sky-300 underline">IEC 60076-2:2011</a> temperature-rise tests/limits; <a href="https://www.iec.ch/sdgs/sdg9" target="_blank" rel="noopener" class="text-sky-300 underline">IEC 60076-7:2018</a> loading guide.</p></div>
+<div class="subcard p-3"><h3 class="font-semibold text-sky-300">Tank / oil / mass</h3><p class="text-slate-300">Tank size, oil volume and mass are geometry/density estimates; radiators, reinforcements, fittings and transport constraints alter actual values.</p><p class="text-slate-400">Preliminary only; verify mechanical drawings/BOM. Kulkarni &amp; Khaparde, Ch. 9–10.</p></div></div><div class="rounded-lg bg-slate-900/70 border border-slate-700 p-3 text-xs text-slate-300"><strong class="text-amber-200">Limits of use</strong><p>Not a type-test report or compliance certificate. Does not replace FEM, CFD, dielectric coordination, detailed mechanical design, vendor material curves or routine/type tests. IEC references show validation scope; they do not prescribe every heuristic used here. Verify the applicable current IS 2026 / IS 1180 edition, purchaser specification and project conditions before approval.</p></div></section>
+    <!-- ==================== TAB 1: DESIGN INPUTS ==================== -->
+    <section id="tab-inputs" class="tab-panel space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+
+        <!-- Card 1: Nameplate & System Ratings -->
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2 flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-sky-300">A. Nameplate &amp; System Ratings</h2>
+              <p class="text-[11px] text-slate-400">Design any capacity (kVA to MVA), voltage class, vector group, and tap configuration.</p>
+            </div>
+            <button id="btnAutoTune" type="button" title="Auto-fill recommended K, Bm, Kw, duct clearances, and cooling for your entered rating and voltage" class="shrink-0 px-2 py-1 rounded-md border border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-[10.5px] font-medium transition">Auto-Tune</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="block">
+              <span class="text-slate-300 font-medium block mb-1">Capacity Rating S</span>
+              <div class="flex gap-1.5">
+                <input id="inS" type="number" min="0.005" step="any" value="10" class="mono text-sky-300 flex-1 min-w-0" />
+                <select id="inSUnit" class="mono !w-20 shrink-0 text-sky-200">
+                  <option value="kVA">kVA</option>
+                  <option value="MVA" selected>MVA</option>
+                </select>
+              </div>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Any rating (e.g. 25 kVA &ndash; 500 MVA)</span>
+            </div>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Frequency f (Hz)</span>
+              <select id="inF" class="mono">
+                <option value="50" selected>50 Hz (India / IEC)</option>
+                <option value="60">60 Hz (ANSI / IEEE)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Sets flux &amp; core loss</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">HV Line Voltage (kV)</span>
+              <input id="inVhv" type="number" min="0.2" max="765" step="any" value="33" class="mono text-sky-200" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Primary nominal V<sub>LL</sub></span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">LV Line Voltage (kV)</span>
+              <input id="inVlv" type="number" min="0.1" max="400" step="any" value="11" class="mono text-amber-200" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Secondary nominal V<sub>LL</sub></span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Vector Group</span>
+              <select id="inVec" class="mono">
+                <option value="Dyn11" selected>Dyn11 (HV &Delta; / LV Yn)</option>
+                <option value="YNd11">YNd11 (HV Yn / LV &Delta;)</option>
+                <option value="YNyn0">YNyn0 (HV Yn / LV Yn)</option>
+                <option value="Dd0">Dd0 (HV &Delta; / LV &Delta;)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Sets phase V &amp; coil ratio</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Tap Changer Type</span>
+              <select id="inTapMode" class="mono">
+                <option value="oltc" selected>OLTC (On-Load Taps)</option>
+                <option value="octc">OCTC (Off-Circuit Taps)</option>
+                <option value="none">No Tap (Fixed Winding)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Choose OLTC, OCTC, or Fixed</span>
+            </label>
+
+            <!-- Custom Tap Count / Step / Nominal Controls -->
+            <div id="tapControlsBox" class="col-span-2 subcard p-2.5 space-y-1.5">
+              <div class="grid grid-cols-3 gap-2">
+                <label class="block">
+                  <span class="text-slate-300 font-medium block mb-1 text-[11px]">No. of Taps</span>
+                  <input id="inTapCount" type="number" min="2" max="35" step="1" value="17" class="mono text-sky-300 text-xs" />
+                </label>
+                <label class="block">
+                  <span class="text-slate-300 font-medium block mb-1 text-[11px]">Step Size (%)</span>
+                  <input id="inTapStep" type="number" min="0.25" max="5" step="0.25" value="1.25" class="mono text-sky-200 text-xs" />
+                </label>
+                <label class="block">
+                  <span class="text-slate-300 font-medium block mb-1 text-[11px]">Nom. Tap #</span>
+                  <input id="inTapNom" type="number" min="1" max="35" step="1" value="5" class="mono text-emerald-300 text-xs" />
+                </label>
+              </div>
+              <div id="tapRangeHint" class="text-[10.5px] text-slate-400 mono">Range: +5.00% to &minus;15.00% (17 taps, 1.25% step, Tap 5 nominal)</div>
+            </div>
+
+            <label class="col-span-2 block pt-0.5">
+              <span class="text-slate-300 font-medium block mb-1 text-[11px]">Target Energy Efficiency Level (up to 11 kV Class)</span>
+              <div class="flex gap-1.5">
+                <select id="inEeLevel" class="mono text-emerald-300 flex-1 min-w-0">
+                  <option value="1">Level 1 (Table 3 / Table 6)</option>
+                  <option value="2" selected>Level 2 (Standard Highlighted)</option>
+                  <option value="3">Level 3 (Higher Efficiency)</option>
+                  <option value="4">Level 4 (High Efficiency)</option>
+                  <option value="5">Level 5 (Highest Efficiency)</option>
+                </select>
+                <button id="btnOptimizeStd" type="button" title="Search K, Bm, J, and oil duct to meet selected Energy Efficiency Level and %Z at lowest material cost" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold transition">Optimize</button>
+              </div>
+              <span id="optStatusHint" class="text-[10px] text-slate-500 block mt-0.5">Checks 50% &amp; 100% Max Total Losses (W) and %Z for 16&ndash;2500 kVA</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Card 2: Core & Magnetic Design -->
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-cyan-300">B. Core &amp; Magnetic Parameters</h2>
+            <p class="text-[11px] text-slate-400">Controls volts/turn, iron-vs-copper balance, CRGO saturation margin, and no-load loss.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Output Constant K</span>
+              <input id="inK" type="number" min="0.35" max="0.80" step="0.01" value="0.55" class="mono text-cyan-300" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">E<sub>t</sub> = K&radic;S<sub>kVA</sub> (0.50&ndash;0.65)</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Core Flux B<sub>m</sub> (T)</span>
+              <input id="inBm" type="number" min="1.20" max="1.80" step="0.01" value="1.65" class="mono text-cyan-300" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">CRGO safe: 1.60&ndash;1.72 T</span>
+            </label>
+            <label class="block col-span-2">
+              <span class="text-slate-300 font-medium block mb-1">CRGO Silicon Steel Grade (50 Hz Loss @ 1.65 T)</span>
+              <select id="inCrgo" class="mono">
+                <option value="0.88">23ZDKH / Hi-B Laser (0.88 W/kg, 0.23 mm)</option>
+                <option value="1.02" selected>27M4 Standard CRGO (1.02 W/kg, 0.27 mm)</option>
+                <option value="1.18">30M5 Economy CRGO (1.18 W/kg, 0.30 mm)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Directly governs No-Load Core Loss P<sub>0</sub></span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Stacking Factor k<sub>s</sub></span>
+              <input id="inKs" type="number" min="0.90" max="0.98" step="0.005" value="0.97" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Iron share (varnish gap)</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Circle Fill k<sub>c</sub></span>
+              <input id="inKc" type="number" min="0.75" max="0.94" step="0.01" value="0.90" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Stepped core circle fill</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Building Factor k<sub>b</sub></span>
+              <input id="inKb" type="number" min="1.05" max="1.40" step="0.02" value="1.20" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Miter-joint loss penalty</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Window Ratio H<sub>w</sub>/W<sub>w</sub></span>
+              <input id="inHwWw" type="number" min="1.8" max="4.0" step="0.1" value="2.8" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Typical PTR: 2.4&ndash;3.2</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Card 3: Winding, Insulation & Cooling -->
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2 flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-amber-300">C. Winding, Dielectric &amp; Cooling</h2>
+              <p class="text-[11px] text-slate-400">Conductor material, %Z leakage channel, E-field, and thermal rise.</p>
+            </div>
+            <select id="inConductor" class="mono !w-28 shrink-0 text-xs text-amber-200" aria-label="Winding conductor material">
+              <option value="Cu" selected>Copper (Cu)</option>
+              <option value="Al">Aluminium (Al)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Current Density J (A/mm&sup2;)</span>
+              <input id="inJ" type="number" min="1.6" max="4.5" step="0.1" value="2.9" class="mono text-amber-300" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Copper ONAN: 2.4&ndash;3.2</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Window Space K<sub>w</sub></span>
+              <input id="inKw" type="number" min="0.18" max="0.40" step="0.01" value="0.28" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Copper share in window</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Oil Duct d<sub>oil</sub> (mm)</span>
+              <input id="inDoil" type="number" min="6" max="80" step="1" value="20" class="mono text-violet-300" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">&varepsilon;<sub>oil</sub> = 2.2 (oil gap)</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Pressboard d<sub>pb</sub> (mm)</span>
+              <input id="inDpb" type="number" min="2" max="40" step="1" value="10" class="mono text-violet-300" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">&varepsilon;<sub>pb</sub> = 4.4 (barriers)</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Rogowski Factor k<sub>R</sub></span>
+              <input id="inKrog" type="number" min="0.85" max="1.00" step="0.01" value="0.95" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">End fringing (0.92&ndash;0.96)</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Eddy + Stray (% I&sup2;R)</span>
+              <input id="inStray" type="number" min="4" max="30" step="1" value="13" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">Added to DC copper loss</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Cooling Mode</span>
+              <select id="inCooling" class="mono">
+                <option value="ONAN" selected>ONAN (Natural Oil/Air)</option>
+                <option value="ONAF">ONAN/ONAF (Forced Fans)</option>
+                <option value="OFAF">OFAF/ODAF (Pumps + Fans)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Sets radiator heat transfer</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Ambient Temp (&deg;C)</span>
+              <input id="inAmb" type="number" min="20" max="55" step="1" value="40" class="mono" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">IS 2026 max: 50&deg;C / avg 40&deg;C</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Design Trade-off Insights Banner -->
+      <div id="outDesignAlerts" class="card p-3.5 text-xs space-y-1.5"></div>
+
+      <!-- Live Sensitivity Impact: How J & Bm Change Results -->
+      <div class="card p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div>
+            <h2 class="text-sm font-semibold text-sky-300">Live Sensitivity: How Changing J (Current Density) &amp; B<sub>m</sub> (Flux Density) Affects Your Design</h2>
+            <p class="text-[11px] text-slate-400">Drag the sliders or edit B/C inputs above to see exact live trade-offs between copper, iron, losses, and temperature rise.</p>
+          </div>
+          <span class="mono text-[10.5px] text-slate-400">Compare vs. current baseline</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- J Sensitivity -->
+          <div class="subcard p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-amber-300">Current Density J (A/mm&sup2;)</span>
+              <span id="sensJVal" class="mono text-amber-200 font-bold">2.90 A/mm&sup2;</span>
+            </div>
+            <input id="slideJ" type="range" min="1.6" max="4.5" step="0.1" value="2.9" class="w-full accent-amber-400" />
+            <div id="outSensJ" class="space-y-1 mono text-[11px] text-slate-300"></div>
+          </div>
+
+          <!-- Bm Sensitivity -->
+          <div class="subcard p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-cyan-300">Core Flux Density B<sub>m</sub> (T)</span>
+              <span id="sensBmVal" class="mono text-cyan-200 font-bold">1.65 T</span>
+            </div>
+            <input id="slideBm" type="range" min="1.20" max="1.80" step="0.01" value="1.65" class="w-full accent-cyan-400" />
+            <div id="outSensBm" class="space-y-1 mono text-[11px] text-slate-300"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CORE & FRAME GEOMETRY ==================== -->
+    <section id="tab-core" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <!-- Core Calculations -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-cyan-300">Core Cross-Section, Window &amp; No-Load Loss</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">3-Limb Stepped CRGO</span>
+          </div>
+          <div class="formula-box text-cyan-200 space-y-0.5">
+            <div>1. E<sub>t</sub> = K&middot;&radic;S<sub>kVA</sub>, &nbsp; &Phi;<sub>m</sub> = E<sub>t</sub> / (4.44&middot;f), &nbsp; A<sub>c</sub> = &Phi;<sub>m</sub> / B<sub>m</sub></div>
+            <div>2. A<sub>g</sub> = A<sub>c</sub> / k<sub>s</sub>, &nbsp; d = &radic;[4&middot;A<sub>g</sub> / (&pi;&middot;k<sub>c</sub>)]</div>
+            <div>3. A<sub>w</sub> = S<sub>kVA</sub> / (3.33&middot;f&middot;B<sub>m</sub>&middot;J&middot;K<sub>w</sub>&middot;A<sub>c</sub>&middot;10<sup>3</sup>), &nbsp; W<sub>w</sub> = &radic;(A<sub>w</sub>/(H<sub>w</sub>/W<sub>w</sub>))</div>
+            <div>4. P<sub>0</sub> = W<sub>core</sub> &times; w<sub>sp</sub>(B<sub>m</sub>) &times; k<sub>build</sub> &nbsp;(&rho;<sub>CRGO</sub> = 7,650 kg/m&sup3;)</div>
+          </div>
+          <div id="outCoreCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+
+        <!-- Live Scaled 2D Core Frame & Stepped Circle SVG -->
+        <div class="card p-4 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-sky-300">Live Core Frame &amp; Window Dimensions</h2>
+            <span id="coreFrameBadge" class="mono text-[11px] text-slate-300">W &times; H</span>
+          </div>
+          <div class="subcard p-2">
+            <svg id="svgCoreFrame" viewBox="0 0 560 280" class="w-full h-auto" role="img" aria-label="Scaled 3-limb transformer core frame and stepped cross-section"></svg>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            <strong class="text-slate-200">Why stepped cruciform core?</strong> A circular coil fits tightest around a multi-stepped core (fill factor k<sub>c</sub> &approx; 0.90), minimizing copper mean turn length l<sub>mt</sub> and cutting I&sup2;R load loss.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WINDINGS & OLTC ==================== -->
+    <section id="tab-windings" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-amber-300">HV &amp; LV Winding Turns, Copper &amp; Resistances</h2>
+            <span id="ratioCheckBadge" class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Ratio Error OK</span>
+          </div>
+          <div class="formula-box text-amber-200 space-y-0.5">
+            <div>N<sub>LV</sub> = round(V<sub>LV,ph</sub> / E<sub>t</sub>), &nbsp; N<sub>HV</sub> = round(N<sub>LV</sub> &times; V<sub>HV,ph</sub>/V<sub>LV,ph</sub>)</div>
+            <div>a<sub>cu</sub> = I<sub>ph</sub> / J (mm&sup2;), &nbsp; R<sub>75&deg;C</sub> = &rho;<sub>75</sub>&middot;(N&middot;l<sub>mt</sub>) / a<sub>cu</sub> &nbsp;(&rho;<sub>75</sub> = 0.021 &Omega;&middot;mm&sup2;/m)</div>
+            <div>W<sub>cu</sub> = 3 &times; &rho;<sub>cu</sub> &times; (N<sub>HV</sub>l<sub>HV</sub>a<sub>HV</sub> + N<sub>LV</sub>l<sub>LV</sub>a<sub>LV</sub>) &nbsp;(&rho;<sub>cu</sub> = 8,890 kg/m&sup3;)</div>
+          </div>
+          <div id="outWindingCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+          <div class="pt-2 border-t border-slate-800">
+            <h3 class="text-xs font-semibold text-cyan-300 mb-1.5">Practical Rectangular Strip &amp; Layer Layout</h3>
+            <div id="outCoilLayout" class="space-y-1 mono text-[11px] text-slate-300"></div>
+          </div>
+        </div>
+
+        <!-- OLTC Tap Table -->
+        <div class="card p-4 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-sky-300">Generated HV Tap-Changer (OLTC/OCTC) Schedule</h2>
+            <span id="oltcSummary" class="mono text-[11px] text-slate-400">17 Taps</span>
+          </div>
+          <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-lg border border-slate-800">
+            <table class="w-full text-left border-collapse text-[11px] mono">
+              <thead class="bg-slate-900 text-slate-300 sticky top-0">
+                <tr>
+                  <th class="px-2.5 py-2 border-b border-slate-800">Tap</th>
+                  <th class="px-2.5 py-2 border-b border-slate-800">% Tap</th>
+                  <th class="px-2.5 py-2 border-b border-slate-800">HV V<sub>LL</sub> (kV)</th>
+                  <th class="px-2.5 py-2 border-b border-slate-800">HV Turns</th>
+                  <th class="px-2.5 py-2 border-b border-slate-800">HV I<sub>line</sub> (A)</th>
+                  <th class="px-2.5 py-2 border-b border-slate-800">Line Ratio</th>
+                </tr>
+              </thead>
+              <tbody id="oltcTableBody" class="divide-y divide-slate-800/70 text-slate-300"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: %Z, LOSSES & EFFICIENCY CURVES ==================== -->
+    <section id="tab-losses" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-amber-300">Leakage Impedance (%Z), X/R &amp; Voltage Regulation</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">IEC 60076-5</span>
+          </div>
+          <div class="formula-box text-amber-200 space-y-0.5">
+            <div>d<sub>eff</sub> = d<sub>duct</sub> + (t<sub>LV</sub> + t<sub>HV</sub>)/3, &nbsp; %X = [2&pi;f&mu;<sub>0</sub>(NI)&pi;D<sub>m</sub>d<sub>eff</sub>k<sub>R</sub> / (E<sub>t</sub>H<sub>w</sub>)]&times;100</div>
+            <div>%R = (P<sub>k</sub> / S)&times;100, &nbsp; %Z = &radic;(%R&sup2; + %X&sup2;), &nbsp; k = 1.02 + 0.98e<sup>&minus;3/(X/R)</sup></div>
+            <div>%Reg &approx; %R&middot;cos&theta; + %X&middot;sin&theta; + (%X&middot;cos&theta; &minus; %R&middot;sin&theta;)&sup2;/200</div>
+          </div>
+          <div id="outImpedanceCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-emerald-300">Losses &amp; Maximum Efficiency Analysis</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">75&deg;C Ref.</span>
+          </div>
+          <div class="formula-box text-emerald-200 space-y-0.5">
+            <div>&eta;(x) = [x&middot;S&middot;cos&theta;] / [x&middot;S&middot;cos&theta; + P<sub>0</sub> + x&sup2;&middot;P<sub>k</sub>]</div>
+            <div>Max Efficiency Load: x<sub>opt</sub> = &radic;(P<sub>0</sub> / P<sub>k</sub>) &nbsp;(where variable loss = core loss)</div>
+          </div>
+          <div id="outLossCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row (Fixed height containers per Chart.js best practice) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <div class="card p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold text-slate-200">Efficiency (&eta; %) vs. Load (%)</h3>
+            <span class="text-[11px] text-slate-400">Unity PF (1.0) vs. 0.85 Lagging PF</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartEff"></canvas>
+          </div>
+        </div>
+        <div class="card p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold text-slate-200">Full-Load Loss Breakdown (kW at 75&deg;C)</h3>
+            <span class="text-[11px] text-slate-400">Core vs. HV I&sup2;R vs. LV I&sup2;R vs. Eddy/Stray</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartLoss"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Standard Reference Table: Max Total Losses up to 11 kV Class (Tables 3 & 6) -->
+      <div class="card p-4 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div>
+            <h3 class="font-semibold text-emerald-300">Standard Max Total Losses &amp; %Z — Up to 11 kV Class (Tables 3 &amp; 6)</h3>
+            <p class="text-[11px] text-slate-400">Click any row to load that kVA rating (11/0.433 kV Dyn11) and compare your design against the selected Energy Efficiency Level.</p>
+          </div>
+          <span id="stdTableBadge" class="mono text-[10.5px] px-2.5 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">Level 2 Active</span>
+        </div>
+        <div id="stdCheckBanner" class="subcard p-2.5 mono text-[11.5px] text-slate-300"></div>
+        <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-lg border border-slate-800">
+          <table class="w-full text-center border-collapse text-[10.5px] mono">
+            <thead class="bg-slate-900 text-slate-300 sticky top-0 z-10">
+              <tr>
+                <th rowspan="2" class="px-2 py-1.5 border border-slate-800">Table</th>
+                <th rowspan="2" class="px-2 py-1.5 border border-slate-800">kVA</th>
+                <th rowspan="2" class="px-2 py-1.5 border border-slate-800">%Z</th>
+                <th colspan="2" class="px-2 py-1 border border-slate-800" data-lvl-hdr="1">Level 1 (W)</th>
+                <th colspan="2" class="px-2 py-1 border border-slate-800" data-lvl-hdr="2">Level 2 (W)</th>
+                <th colspan="2" class="px-2 py-1 border border-slate-800" data-lvl-hdr="3">Level 3 (W)</th>
+                <th colspan="2" class="px-2 py-1 border border-slate-800" data-lvl-hdr="4">Level 4 (W)</th>
+                <th colspan="2" class="px-2 py-1 border border-slate-800" data-lvl-hdr="5">Level 5 (W)</th>
+              </tr>
+              <tr>
+                <th class="px-1.5 py-1 border border-slate-800 text-slate-400">50%</th><th class="px-1.5 py-1 border border-slate-800 text-slate-400">100%</th>
+                <th class="px-1.5 py-1 border border-slate-800 text-slate-400">50%</th><th class="px-1.5 py-1 border border-slate-800 text-slate-400">100%</th>
+                <th class="px-1.5 py-1 border border-slate-800 text-slate-400">50%</th><th class="px-1.5 py-1 border border-slate-800 text-slate-400">100%</th>
+                <th class="px-1.5 py-1 border border-slate-800 text-slate-400">50%</th><th class="px-1.5 py-1 border border-slate-800 text-slate-400">100%</th>
+                <th class="px-1.5 py-1 border border-slate-800 text-slate-400">50%</th><th class="px-1.5 py-1 border border-slate-800 text-slate-400">100%</th>
+              </tr>
+            </thead>
+            <tbody id="stdTableBody" class="divide-y divide-slate-800/70 text-slate-300"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: DIELECTRIC, FORCES & THERMAL/TANK ==================== -->
+    <section id="tab-thermal" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+        <!-- Dielectric E-Field -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-violet-300">1. Dielectric Stress (E-Field)</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-violet-500/15 text-violet-300">Oil &amp; Pressboard</span>
+          </div>
+          <div class="formula-box text-violet-200 space-y-0.5">
+            <div>d<sub>eq</sub> = d<sub>oil</sub> + (&varepsilon;<sub>oil</sub>/&varepsilon;<sub>pb</sub>)&middot;d<sub>pb</sub> = d<sub>oil</sub> + 0.5&middot;d<sub>pb</sub></div>
+            <div>E<sub>oil</sub> = V<sub>pk</sub> / d<sub>eq</sub>, &nbsp; E<sub>pb</sub> = 0.5&middot;E<sub>oil</sub></div>
+          </div>
+          <div id="outDielCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+
+        <!-- Short-Circuit Forces -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-rose-300">2. Short-Circuit Mechanical Forces</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-300">Asym. Peak</span>
+          </div>
+          <div class="formula-box text-rose-200 space-y-0.5">
+            <div>B<sub>leak,sc</sub> = &mu;<sub>0</sub>&middot;k<sub>R</sub>&middot;(N<sub>HV</sub>I<sub>sc,pk</sub>)/H<sub>w</sub></div>
+            <div>F<sub>rad</sub> = &frac12;&middot;B<sub>leak,sc</sub>&middot;(NI<sub>sc</sub>)&middot;&pi;D<sub>m</sub>, &nbsp; T<sub>hoop</sub> = F<sub>rad</sub>/(2&pi;)</div>
+            <div>&sigma;<sub>hoop</sub> = T<sub>hoop</sub> / (N<sub>HV</sub>&middot;a<sub>HV</sub>) &nbsp;(Copper limit ~120 MPa)</div>
+          </div>
+          <div id="outForceCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+
+        <!-- Tank, Oil & Thermal Cooling -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-emerald-300">3. Tank, Oil Volume &amp; Cooling</h2>
+            <span class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">IS 2026 Thermal</span>
+          </div>
+          <div class="formula-box text-emerald-200 space-y-0.5">
+            <div>P<sub>tot</sub> = P<sub>0</sub> + P<sub>k</sub>, &nbsp; A<sub>cool</sub> = P<sub>tot</sub> / (h&middot;&Delta;&theta;<sub>oil</sub>)</div>
+            <div>IS 2026 Limits: &Delta;&theta;<sub>oil</sub> &le; 50&deg;C, &nbsp; &Delta;&theta;<sub>winding</sub> &le; 55&deg;C</div>
+          </div>
+          <div id="outTankCalc" class="space-y-1.5 mono text-[11.5px] text-slate-300"></div>
+        </div>
+      </div>
+
+      <!-- Second Row: Core B-H Margin & Harmonic/Ambient Derating -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <div class="card p-4 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="font-semibold text-cyan-300">4. Core B&ndash;H &amp; Overexcitation Margin (CRGO)</h3>
+            <span id="bhMarginBadge" class="mono text-[10.5px] text-emerald-300">Safe Margin</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chartBh"></canvas>
+          </div>
+          <p id="outBhNote" class="text-[11px] text-slate-400 mono"></p>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2">
+            <h3 class="font-semibold text-amber-300">5. Ambient Overload &amp; Harmonic (K-Factor) Derating</h3>
+            <p class="text-[11px] text-slate-400">IEC 60076-7 / IEEE C57.110 quick derating for hot summer peaks or non-linear solar/rectifier loads.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Peak Ambient (&deg;C)</span>
+              <input id="inDerateAmb" type="number" min="20" max="55" step="1" value="45" class="mono text-amber-200" />
+              <span class="text-[10px] text-slate-500 block mt-0.5">40&deg;C = 100% nominal base</span>
+            </label>
+            <label class="block">
+              <span class="text-slate-300 font-medium block mb-1">Harmonic K-Factor</span>
+              <select id="inKFactor" class="mono text-amber-200">
+                <option value="1" selected>K = 1 (Linear / Grid Load)</option>
+                <option value="4">K = 4 (Mild Inverters / UPS)</option>
+                <option value="7">K = 7 (Moderate VFDs / Solar)</option>
+                <option value="13">K = 13 (Heavy Rectifiers / DC)</option>
+              </select>
+              <span class="text-[10px] text-slate-500 block mt-0.5">Increases eddy loss by K&times;</span>
+            </label>
+          </div>
+          <div id="outDerateCalc" class="subcard p-3 mono text-[11.5px] space-y-1 text-slate-300"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: PARAMETER & FORMULA ENCYCLOPEDIA ==================== -->
+    <section id="tab-glossary" class="tab-panel hidden space-y-3">
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-sky-300">Complete Transformer Design Parameter &amp; Formula Reference</h2>
+            <p class="text-xs text-slate-400">Every symbol, its governing equation, typical IS 2026 / CBIP design range, and engineering trade-off.</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input id="inGlossarySearch" type="text" placeholder="Filter parameters (e.g. Et, Bm, %Z, Rogowski, J)..." class="text-xs" />
+          </div>
+        </div>
+        <div id="glossaryGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: BOM, CAPITALIZATION, GTP & PROTECTION ==================== -->
+    <section id="tab-gtp" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <!-- A. Bill of Materials (BOM) & 25-Year Loss Capitalization -->
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-emerald-300">A. Bill of Materials (BOM) &amp; Loss Capitalization (&#8377;)</h2>
+            <p class="text-[11px] text-slate-400">Editable material rates and utility capitalization factors (Total Evaluated Cost = Material + A&middot;P<sub>0</sub> + B&middot;P<sub>k</sub>).</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 no-print">
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5">CRGO Steel (&#8377;/kg)</span>
+              <input id="rateCrgo" type="number" step="10" value="340" class="mono text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5" id="lblRateCond">Copper (&#8377;/kg)</span>
+              <input id="rateCond" type="number" step="10" value="920" class="mono text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5">Oil (&#8377;/L)</span>
+              <input id="rateOil" type="number" step="5" value="115" class="mono text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5">Tank Steel (&#8377;/kg)</span>
+              <input id="rateTank" type="number" step="5" value="85" class="mono text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5">Cap. Factor A (&#8377;/kW P<sub>0</sub>)</span>
+              <input id="capA" type="number" step="10000" value="450000" class="mono text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-slate-400 block mb-0.5">Cap. Factor B (&#8377;/kW P<sub>k</sub>)</span>
+              <input id="capB" type="number" step="10000" value="180000" class="mono text-xs" />
+            </label>
+          </div>
+          <div id="outBomCost" class="subcard p-3 mono text-[11.5px] space-y-1 text-slate-300"></div>
+        </div>
+
+        <!-- C. Protection & T&C Quick Sheet -->
+        <div class="card p-4 space-y-3">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="text-sm font-semibold text-rose-300">B. Protection &amp; Commissioning Quick Sheet (87T / CTs / Inrush)</h2>
+            <p class="text-[11px] text-slate-400">Practical relay and substation T&amp;C values derived directly from your current transformer design.</p>
+          </div>
+          <div id="outProtSheet" class="space-y-2 mono text-[11.5px] text-slate-300"></div>
+        </div>
+      </div>
+
+      <!-- B. Printable GTP (Guaranteed Technical Particulars) + CSV Export -->
+      <div class="card p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div>
+            <h2 class="text-sm font-semibold text-sky-300">C. Guaranteed Technical Particulars (GTP) &amp; Tender Summary</h2>
+            <p class="text-[11px] text-slate-400">Ready-to-review specification sheet for factory routine tests, IS 1180 / IS 2026 compliance, and commissioning records.</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-lg border border-sky-500/45 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-medium transition">Export GTP CSV</button>
+            <button id="btnPrintGtp" type="button" class="px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700 font-medium transition">Print GTP Sheet</button>
+          </div>
+        </div>
+        <div id="outGtpTable" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mono text-[11.5px]"></div>
+      </div>
+
+      <!-- D. Side-by-Side Design Snapshot Comparison -->
+      <div class="card p-4 space-y-3 text-xs no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div>
+            <h2 class="text-sm font-semibold text-amber-300">D. Saved Design Snapshot Comparison (Local)</h2>
+            <p class="text-[11px] text-slate-400">Save up to 4 designs (e.g., Copper vs. Aluminium, Level 2 vs. Level 4) to compare weights, losses, %Z, and 25-year TCO side by side.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="inSnapLabel" type="text" placeholder="Label (optional)" class="mono text-xs !w-40" />
+            <button id="btnSaveSnap" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-medium transition">Save Snapshot</button>
+            <button id="btnClearSnaps" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-400 hover:text-rose-300 transition">Clear</button>
+          </div>
+        </div>
+        <div id="outSnapTable" class="overflow-x-auto rounded-lg border border-slate-800"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      // ============================================================
+      // 1. PRESETS & PARAMETER ENCYCLOPEDIA DATA
+      // ============================================================
+      const PRESETS = {
+        '0.1': { S: 100, SUnit: 'kVA', f: 50, Vhv: 11, Vlv: 0.433, vec: 'Dyn11', tapMode: 'none', tapCount: 5, tapStep: 2.5, tapNom: 3, K: 0.45, Bm: 1.58, crgo: 1.02, ks: 0.965, kc: 0.85, kb: 1.22, hwWw: 2.4, J: 2.5, Kw: 0.30, dOil: 10, dPb: 3, kRog: 0.93, stray: 8, cooling: 'ONAN', amb: 40 },
+        '1.6': { S: 1.6, SUnit: 'MVA', f: 50, Vhv: 11, Vlv: 0.433, vec: 'Dyn11', tapMode: 'octc', tapCount: 5, tapStep: 2.5, tapNom: 3, K: 0.50, Bm: 1.62, crgo: 1.02, ks: 0.97, kc: 0.88, kb: 1.20, hwWw: 2.6, J: 2.8, Kw: 0.27, dOil: 12, dPb: 4, kRog: 0.94, stray: 11, cooling: 'ONAN', amb: 40 },
+        '5':   { S: 5.0, SUnit: 'MVA', f: 50, Vhv: 33, Vlv: 11, vec: 'Dyn11', tapMode: 'oltc', tapCount: 17, tapStep: 1.25, tapNom: 5, K: 0.55, Bm: 1.65, crgo: 1.02, ks: 0.97, kc: 0.90, kb: 1.20, hwWw: 2.7, J: 2.9, Kw: 0.28, dOil: 18, dPb: 8, kRog: 0.95, stray: 12, cooling: 'ONAN', amb: 40 },
+        '10':  { S: 10.0, SUnit: 'MVA', f: 50, Vhv: 33, Vlv: 11, vec: 'Dyn11', tapMode: 'oltc', tapCount: 17, tapStep: 1.25, tapNom: 5, K: 0.55, Bm: 1.65, crgo: 1.02, ks: 0.97, kc: 0.90, kb: 1.20, hwWw: 2.8, J: 2.9, Kw: 0.28, dOil: 20, dPb: 10, kRog: 0.95, stray: 13, cooling: 'ONAN', amb: 40 },
+        '100': { S: 100, SUnit: 'MVA', f: 50, Vhv: 220, Vlv: 132, vec: 'YNyn0', tapMode: 'oltc', tapCount: 21, tapStep: 1.0, tapNom: 11, K: 0.65, Bm: 1.68, crgo: 0.88, ks: 0.975, kc: 0.92, kb: 1.15, hwWw: 3.1, J: 3.3, Kw: 0.24, dOil: 52, dPb: 24, kRog: 0.96, stray: 17, cooling: 'OFAF', amb: 40 }
+      };
+
+      // Exact Standard Table 3 (16-200 kVA) & Table 6 (250-2500 kVA) — Maximum Total Losses (W) up to 11 kV Class
+      // Format: { tbl, kva, z, levels: { 1: [50%, 100%], 2: [...], 3: [...], 4: [...], 5: [...] } }
+      const STD_11KV_LOSSES = [
+        { tbl: 'T3', kva: 16,   z: 4.50, levels: { 1: [135, 440],   2: [120, 400],   3: [108, 364],   4: [97, 331],     5: [87, 301] } },
+        { tbl: 'T3', kva: 25,   z: 4.50, levels: { 1: [190, 635],   2: [175, 595],   3: [158, 541],   4: [142, 493],    5: [128, 448] } },
+        { tbl: 'T3', kva: 63,   z: 4.50, levels: { 1: [340, 1140],  2: [300, 1050],  3: [270, 956],   4: [243, 870],    5: [219, 791] } },
+        { tbl: 'T3', kva: 100,  z: 4.50, levels: { 1: [475, 1650],  2: [435, 1500],  3: [392, 1365],  4: [352, 1242],   5: [317, 1130] } },
+        { tbl: 'T3', kva: 160,  z: 4.50, levels: { 1: [670, 1950],  2: [570, 1700],  3: [513, 1547],  4: [462, 1408],   5: [416, 1281] } },
+        { tbl: 'T3', kva: 200,  z: 4.50, levels: { 1: [780, 2300],  2: [670, 2100],  3: [603, 1911],  4: [543, 1739],   5: [488, 1582] } },
+        { tbl: 'T6', kva: 250,  z: 4.50, levels: { 1: [980, 2930],  2: [920, 2700],  3: [864, 2488],  4: [811, 2293],   5: [761, 2113] } },
+        { tbl: 'T6', kva: 315,  z: 4.50, levels: { 1: [1025, 3100], 2: [955, 2750],  3: [890, 2440],  4: [829, 2164],   5: [772, 1920] } },
+        { tbl: 'T6', kva: 400,  z: 4.50, levels: { 1: [1225, 3450], 2: [1150, 3330], 3: [1080, 3214], 4: [1013, 3102],  5: [951, 2994] } },
+        { tbl: 'T6', kva: 500,  z: 4.50, levels: { 1: [1510, 4300], 2: [1430, 4100], 3: [1354, 3909], 4: [1282, 3727],  5: [1215, 3554] } },
+        { tbl: 'T6', kva: 630,  z: 4.50, levels: { 1: [1860, 5300], 2: [1745, 4850], 3: [1637, 4438], 4: [1536, 4061],  5: [1441, 3717] } },
+        { tbl: 'T6', kva: 800,  z: 5.00, levels: { 1: [2287, 6403], 2: [2147, 5838], 3: [2015, 5323], 4: [1892, 4853],  5: [1776, 4425] } },
+        { tbl: 'T6', kva: 1000, z: 5.00, levels: { 1: [2790, 7700], 2: [2620, 7000], 3: [2460, 6364], 4: [2310, 5785],  5: [2170, 5259] } },
+        { tbl: 'T6', kva: 1250, z: 5.00, levels: { 1: [3300, 9200], 2: [3220, 8400], 3: [3142, 7670], 4: [3066, 7003],  5: [2991, 6394] } },
+        { tbl: 'T6', kva: 1600, z: 6.25, levels: { 1: [4200, 11800],2: [3970, 11300],3: [3753, 10821],4: [3547, 10363], 5: [3353, 9924] } },
+        { tbl: 'T6', kva: 2000, z: 6.25, levels: { 1: [5050, 15000],2: [4790, 14100],3: [4543, 13254],4: [4309, 12459], 5: [4088, 11711] } },
+        { tbl: 'T6', kva: 2500, z: 6.25, levels: { 1: [6150, 18500],2: [5900, 17500],3: [5660, 16554],4: [5430, 15659], 5: [5209, 14813] } }
+      ];
+
+      const GLOSSARY = [
+        { sym: 'Et', name: 'Volts per Turn', formula: 'Et = K · √S_kVA', range: '35–65 V/turn (5–10 MVA)', desc: 'Sets the iron-vs-copper balance. Higher Et enlarges the core (more steel, higher P0) but cuts winding turns (less copper, lower Pk) and raises inter-turn voltage stress.' },
+        { sym: 'K', name: 'Output Design Constant', formula: 'K = Et / √S_kVA', range: '0.50 – 0.65 (3-ph core PTR)', desc: 'Empirical constant chosen by the designer to minimize total capitalized cost of iron and copper while hitting guaranteed loss ratios.' },
+        { sym: 'Bm', name: 'Rated Core Flux Density', formula: 'Bm = Et / (4.44 · f · Ac)', range: '1.60 – 1.72 T (CRGO)', desc: 'Peak magnetic flux density in CRGO steel. Capped below 1.72 T so +10% continuous overvoltage stays safely under the ~1.90 T CRGO saturation knee.' },
+        { sym: 'ks', name: 'Core Stacking Factor', formula: 'Ac = ks · Ag', range: '0.96 – 0.975 (0.23–0.30 mm)', desc: 'Ratio of net steel area to gross stacked area. Accounts for thin interlaminar insulating varnish coating that prevents eddy currents.' },
+        { sym: 'kc', name: 'Core Circle Fill Factor', formula: 'Ag = kc · (πd²/4)', range: '0.88 – 0.92 (multi-step)', desc: 'Fraction of the circumscribing circle filled by a stepped cruciform core. More steps raise kc, shrinking coil diameter and copper weight.' },
+        { sym: 'kb', name: 'Core Building Factor', formula: 'P0 = Wcore · wsp · kb', range: '1.15 – 1.25 (step-lap)', desc: 'Multiplier accounting for extra hysteresis and eddy losses at mitered core-yoke joints, bolt holes, and mechanical cutting/clamping stresses.' },
+        { sym: 'Kw', name: 'Window Space Factor', formula: 'Kw = Acu_total / Aw', range: '0.22 – 0.32 (33 kV class)', desc: 'Fraction of the core window occupied by bare copper. Higher voltage classes (132 kV) need thicker oil/pressboard clearances, lowering Kw.' },
+        { sym: 'J', name: 'Copper Current Density', formula: 'a_cu = I_ph / J', range: '2.4 – 3.2 A/mm² (ONAN)', desc: 'Current per mm² of copper conductor. Lower J uses thicker copper strip (lower I²R load loss and cooler winding, higher copper cost).' },
+        { sym: 'deff', name: 'Effective Leakage Channel Width', formula: 'deff = d_duct + (tLV + tHV)/3', range: '45 – 95 mm (33 kV PTR)', desc: 'Equivalent full-field gap storing the same leakage magnetic energy as the oil duct plus both windings. Directly controls %X impedance.' },
+        { sym: 'kR', name: 'Rogowski Fringing Factor', formula: 'kR ≈ 1 − (d_duct + tLV + tHV)/(π·Hw)', range: '0.92 – 0.96', desc: 'Corrects the ideal axial leakage field for flux lines spreading radially outward at the top and bottom winding ends.' },
+        { sym: '%Z', name: 'Percentage Impedance', formula: '%Z = √(%R² + %X²)', range: '7.15% (5 MVA), 8.0% (10 MVA)', desc: 'Limits short-circuit fault current (Isc = Irated / Zpu) and determines voltage drop under load. Dominated by leakage reactance %X.' },
+        { sym: 'X/R', name: 'Reactance-to-Resistance Ratio', formula: 'X/R = %X / %R', range: '10 – 18 (5–10 MVA PTR)', desc: 'Determines DC fault current asymmetry factor k = 1.02 + 0.98·e^(−3/(X/R)) and peak mechanical short-circuit forces.' },
+        { sym: 'P0', name: 'No-Load (Core) Loss', formula: 'P0 = Wcore · wsp(Bm) · kb', range: '4.5–6.5 kW (5 MVA), 7.5–11 kW (10 MVA)', desc: 'Constant hysteresis + eddy loss whenever energized 24×7. Heavily penalized in utility tender capitalization.' },
+        { sym: 'Pk', name: 'Load (Short-Circuit) Loss', formula: 'Pk = I²R(75°C) + Peddy + Pstray', range: '28–36 kW (5 MVA), 48–62 kW (10 MVA)', desc: 'Variable loss proportional to load squared, guaranteed at 75°C reference temperature per IS 2026.' },
+        { sym: 'deq', name: 'Equivalent Oil Insulation Gap', formula: 'deq = d_oil + (ε_oil/ε_pb)·d_pb', range: '22 – 30 mm (33/11 kV)', desc: 'Because ε_oil (2.2) is half of ε_pb (4.4), mineral oil carries 2× the electric field stress of pressboard in series.' },
+        { sym: 'Thoop', name: 'HV Radial Hoop Tension', formula: 'Thoop = Frad / (2π)', range: '30 – 80 tonnes peak SC', desc: 'Outward bursting tension trying to stretch the outer HV copper coil during a bolted short circuit. Stress σ_hoop must stay below copper yield (~120 MPa).' },
+        { sym: 'Δθoil', name: 'Top-Oil Temperature Rise', formula: 'Δθoil = Ptot / (h · Acool)', range: '≤ 50°C above ambient (IS 2026)', desc: 'Steady-state oil heating at full load. Governs radiator surface area, fin count, and insulation thermal aging life (Montsinger 6°C rule).' },
+        { sym: 'x_opt', name: 'Peak Efficiency Load Fraction', formula: 'x_opt = √(P0 / Pk)', range: '0.38 – 0.50 (38%–50% load)', desc: 'Load fraction where fixed core loss equals variable load loss—chosen to match typical substation average loading.' }
+      ];
+
+      // ============================================================
+      // 2. CHART.JS INSTANCES
+      // ============================================================
+      let chartEff = null;
+      let chartLoss = null;
+      let chartBh = null;
+
+      function initCharts() {
+        const ctxEff = document.getElementById('chartEff').getContext('2d');
+        chartEff = new Chart(ctxEff, {
+          type: 'line',
+          data: {
+            labels: ['10%', '20%', '30%', '40%', '50%', '60%', '75%', '90%', '100%', '110%', '120%'],
+            datasets: [
+              { label: 'Unity PF (1.0)', data: [], borderColor: '#2dd4bf', backgroundColor: 'rgba(45,212,191,0.12)', tension: 0.35, borderWidth: 2.2, pointRadius: 3 },
+              { label: '0.85 Lagging PF', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.10)', tension: 0.35, borderWidth: 2, borderDash: [5, 4], pointRadius: 2.5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}%` } }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' }, title: { display: true, text: 'Load (% of Rated MVA)', color: '#94a3b8', font: { size: 11 } } },
+              y: { ticks: { color: '#94a3b8', callback: (v) => v.toFixed(2) + '%' }, grid: { color: 'rgba(51,65,85,0.35)' }, title: { display: true, text: 'Efficiency (%)', color: '#94a3b8', font: { size: 11 } } }
+            }
+          }
+        });
+
+        const ctxLoss = document.getElementById('chartLoss').getContext('2d');
+        chartLoss = new Chart(ctxLoss, {
+          type: 'bar',
+          data: {
+            labels: ['Core Loss (P0)', 'HV I²R (75°C)', 'LV I²R (75°C)', 'Eddy & Stray'],
+            datasets: [{
+              label: 'Power Loss (kW)',
+              data: [8, 24, 22, 6],
+              backgroundColor: ['#10b981', '#38bdf8', '#f59e0b', '#f43f5e'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y.toFixed(2)} kW` } }
+            },
+            scales: {
+              x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+              y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' }, title: { display: true, text: 'Loss (kW)', color: '#94a3b8', font: { size: 11 } } }
+            }
+          }
+        });
+
+        const bhCanvas = document.getElementById('chartBh');
+        if (bhCanvas) {
+          chartBh = new Chart(bhCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+              datasets: [
+                { label: 'CRGO B-H Curve', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.08)', tension: 0.35, borderWidth: 2, pointRadius: 0 },
+                { label: 'Rated Bm', data: [], borderColor: '#10b981', backgroundColor: '#10b981', pointRadius: 6, showLine: false },
+                { label: '+10% Overvoltage', data: [], borderColor: '#f59e0b', backgroundColor: '#f59e0b', pointRadius: 6, showLine: false },
+                { label: 'CRGO Knee (1.90 T)', data: [], borderColor: '#f43f5e', backgroundColor: '#f43f5e', pointRadius: 6, pointStyle: 'triangle', showLine: false }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10.5 } } } },
+              scales: {
+                x: { type: 'linear', min: 0, max: 600, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' }, title: { display: true, text: 'Magnetizing Field H (A/m)', color: '#94a3b8', font: { size: 10.5 } } },
+                y: { min: 0, max: 2.15, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' }, title: { display: true, text: 'Flux Density B (T)', color: '#94a3b8', font: { size: 10.5 } } }
+              }
+            }
+          });
+        }
+      }
+
+      // ============================================================
+      // 3. COMPLETE TRANSFORMER DESIGN ENGINE
+      // ============================================================
+      function fmtRating(sKva) {
+        if (sKva < 1000) return `${Number(sKva.toFixed(1))} kVA`;
+        return `${Number((sKva / 1000).toFixed(2))} MVA`;
+      }
+
+      function fmtPower(kw) {
+        if (kw < 1) return `${(kw * 1000).toFixed(0)} W`;
+        if (kw < 10) return `${kw.toFixed(2)} kW`;
+        return `${kw.toFixed(1)} kW`;
+      }
+
+      function autoTuneForRating() {
+        const sVal = Math.max(0.005, parseFloat(document.getElementById('inS').value) || 10);
+        const sUnit = document.getElementById('inSUnit').value || 'MVA';
+        const sKva = sUnit === 'kVA' ? sVal : sVal * 1000;
+        const sMva = sKva / 1000;
+        const vHv = Math.max(0.2, parseFloat(document.getElementById('inVhv').value) || 33);
+
+        // Empirical IS 2026 / IEC 60076 scaling by capacity & voltage class
+        const K = sKva <= 100 ? 0.45 : (sKva <= 1000 ? 0.48 : (sMva <= 5 ? 0.53 : (sMva <= 25 ? 0.56 : (sMva <= 100 ? 0.62 : 0.68))));
+        const Bm = sKva <= 250 ? 1.58 : (sMva <= 5 ? 1.62 : (sMva <= 25 ? 1.65 : 1.68));
+        const kc = sKva <= 250 ? 0.85 : (sMva <= 2 ? 0.88 : (sMva <= 25 ? 0.90 : 0.92));
+        const hwWw = sKva <= 250 ? 2.4 : (sMva <= 2 ? 2.6 : (sMva <= 20 ? 2.8 : 3.1));
+        const J = sKva <= 250 ? 2.5 : (sMva <= 5 ? 2.8 : (sMva <= 20 ? 2.9 : (sMva <= 80 ? 3.2 : 3.4)));
+        const Kw = vHv <= 15 ? 0.30 : (vHv <= 36 ? 0.28 : (vHv <= 145 ? 0.25 : 0.22));
+        const dOil = vHv <= 15 ? 10 : (vHv <= 36 ? 20 : (vHv <= 72 ? 28 : (vHv <= 145 ? 38 : (vHv <= 245 ? 52 : 70))));
+        const dPb = vHv <= 15 ? 4 : (vHv <= 36 ? 10 : (vHv <= 72 ? 14 : (vHv <= 145 ? 18 : (vHv <= 245 ? 24 : 32))));
+        const stray = sKva <= 250 ? 8 : (sMva <= 5 ? 11 : (sMva <= 25 ? 13 : 17));
+        const cooling = sMva <= 12.5 ? 'ONAN' : (sMva <= 50 ? 'ONAF' : 'OFAF');
+        const crgo = sMva >= 15 ? '0.88' : '1.02';
+
+        document.getElementById('inK').value = K.toFixed(2);
+        document.getElementById('inBm').value = Bm.toFixed(2);
+        document.getElementById('inKc').value = kc.toFixed(2);
+        document.getElementById('inHwWw').value = hwWw.toFixed(1);
+        document.getElementById('inJ').value = J.toFixed(1);
+        document.getElementById('inKw').value = Kw.toFixed(2);
+        document.getElementById('inDoil').value = dOil;
+        document.getElementById('inDpb').value = dPb;
+        document.getElementById('inStray').value = stray;
+        document.getElementById('inCooling').value = cooling;
+        document.getElementById('inCrgo').value = crgo;
+        computeDesign();
+      }
+
+      function readInputs() {
+        const sUnit = document.getElementById('inSUnit').value || 'MVA';
+        const rawS = parseFloat(document.getElementById('inS').value);
+        const sVal = Number.isFinite(rawS) && rawS > 0 ? rawS : (sUnit === 'kVA' ? 100 : 10);
+        const S_kva = Math.max(5, sUnit === 'kVA' ? sVal : sVal * 1000);
+        const S_mva = S_kva / 1000;
+
+        const tapMode = document.getElementById('inTapMode').value || 'oltc';
+        const tapCount = Math.max(2, Math.min(35, Math.round(parseFloat(document.getElementById('inTapCount').value) || 17)));
+        const tapStep = Math.max(0.1, Math.min(10, parseFloat(document.getElementById('inTapStep').value) || 1.25));
+        let tapNom = Math.round(parseFloat(document.getElementById('inTapNom').value) || Math.ceil(tapCount / 2));
+        if (tapNom < 1) tapNom = 1;
+        if (tapNom > tapCount) {
+          tapNom = tapCount;
+          document.getElementById('inTapNom').value = tapNom;
+        }
+        document.getElementById('inTapNom').max = String(tapCount);
+
+        return {
+          S_mva,
+          S_kva,
+          sUnit,
+          f: parseFloat(document.getElementById('inF').value) || 50,
+          Vhv_kv: Math.max(0.2, parseFloat(document.getElementById('inVhv').value) || 33),
+          Vlv_kv: Math.max(0.1, parseFloat(document.getElementById('inVlv').value) || 11),
+          vec: document.getElementById('inVec').value || 'Dyn11',
+          tapMode,
+          tapCount,
+          tapStep,
+          tapNom,
+          K: Math.max(0.25, parseFloat(document.getElementById('inK').value) || 0.55),
+          Bm: Math.max(1.0, parseFloat(document.getElementById('inBm').value) || 1.65),
+          wSp165: parseFloat(document.getElementById('inCrgo').value) || 1.02,
+          ks: Math.max(0.85, Math.min(0.99, parseFloat(document.getElementById('inKs').value) || 0.97)),
+          kc: Math.max(0.70, Math.min(0.95, parseFloat(document.getElementById('inKc').value) || 0.90)),
+          kb: Math.max(1.0, parseFloat(document.getElementById('inKb').value) || 1.20),
+          hwWw: Math.max(1.5, parseFloat(document.getElementById('inHwWw').value) || 2.8),
+          J: Math.max(1.2, parseFloat(document.getElementById('inJ').value) || 2.9),
+          Kw: Math.max(0.15, Math.min(0.45, parseFloat(document.getElementById('inKw').value) || 0.28)),
+          dOil_mm: Math.max(4, parseFloat(document.getElementById('inDoil').value) || 20),
+          dPb_mm: Math.max(1, parseFloat(document.getElementById('inDpb').value) || 10),
+          kRog: Math.max(0.80, Math.min(1.0, parseFloat(document.getElementById('inKrog').value) || 0.95)),
+          strayPct: Math.max(2, parseFloat(document.getElementById('inStray').value) || 13),
+          cooling: document.getElementById('inCooling').value || 'ONAN',
+          amb: parseFloat(document.getElementById('inAmb').value) || 40,
+          eeLevel: parseInt(document.getElementById('inEeLevel').value, 10) || 2,
+          conductor: document.getElementById('inConductor').value || 'Cu',
+          rateCrgo: Math.max(0, parseFloat(document.getElementById('rateCrgo').value) || 340),
+          rateCond: Math.max(0, parseFloat(document.getElementById('rateCond').value) || 920),
+          rateOil: Math.max(0, parseFloat(document.getElementById('rateOil').value) || 115),
+          rateTank: Math.max(0, parseFloat(document.getElementById('rateTank').value) || 85),
+          capA: Math.max(0, parseFloat(document.getElementById('capA').value) || 450000),
+          capB: Math.max(0, parseFloat(document.getElementById('capB').value) || 180000)
+        };
+      }
+
+      function computeDesign() {
+        const p = readInputs();
+        const mu0 = 4 * Math.PI * 1e-7;
+        const S_kva = p.S_mva * 1000;
+        const S_va = p.S_mva * 1e6;
+        const Vhv = p.Vhv_kv * 1000;
+        const Vlv = p.Vlv_kv * 1000;
+
+        // Vector group phase connections
+        const hvDelta = p.vec.startsWith('D');
+        const lvDelta = p.vec.includes('d');
+        const Vhv_ph = hvDelta ? Vhv : Vhv / Math.sqrt(3);
+        const Vlv_ph = lvDelta ? Vlv : Vlv / Math.sqrt(3);
+        const Ihv_line = S_va / (Math.sqrt(3) * Vhv);
+        const Ilv_line = S_va / (Math.sqrt(3) * Vlv);
+        const Ihv_ph = hvDelta ? Ihv_line / Math.sqrt(3) : Ihv_line;
+        const Ilv_ph = lvDelta ? Ilv_line / Math.sqrt(3) : Ilv_line;
+
+        // 1. Core Design
+        const Et_est = p.K * Math.sqrt(S_kva);
+        const Nlv = Math.max(4, Math.round(Vlv_ph / Et_est));
+        const Et = Vlv_ph / Nlv; // exact Volts/turn locked by integer LV turns
+        const targetCoilRatio = Vhv_ph / Vlv_ph;
+        const Nhv = Math.max(8, Math.round(Nlv * targetCoilRatio));
+        const actualCoilRatio = Nhv / Nlv;
+        const ratioErrPct = ((actualCoilRatio - targetCoilRatio) / targetCoilRatio) * 100;
+
+        const phiM = Et / (4.44 * p.f); // Wb
+        const Ac = phiM / p.Bm; // net iron area (m^2)
+        const Ag = Ac / p.ks;   // gross iron area (m^2)
+        const dCore = Math.sqrt((4 * Ag) / (Math.PI * p.kc)); // circumscribing circle dia (m)
+
+        // Window area from 3-phase output equation: S_kva = 3.33 * f * Bm * J(A/m^2) * Kw * Aw * Ac * 1e-3
+        const J_am2 = p.J * 1e6;
+        const Aw = S_kva / (3.33 * p.f * p.Bm * J_am2 * p.Kw * Ac * 1e-3);
+        const Ww = Math.sqrt(Aw / p.hwWw);
+        const Hw = Ww * p.hwWw;
+        const Dcc = dCore + Ww; // distance between adjacent limb centers (m)
+        const W_frame = 2 * Dcc + dCore; // overall core width (m)
+        const Hy = dCore * 0.92;         // yoke height (m)
+        const H_frame = Hw + 2 * Hy;     // overall core height (m)
+
+        // Core volume & iron weight (3 limbs + 2 yokes)
+        const volLimbs = 3 * Ac * Hw;
+        const volYokes = 2 * (Ac * 1.05) * W_frame; // 5% yoke area boost
+        const W_core = (volLimbs + volYokes) * 7650; // kg (CRGO density = 7650 kg/m^3)
+
+        // Specific core loss scaled by (Bm/1.65)^2.1 and (f/50)^1.3
+        const wSp = p.wSp165 * Math.pow(p.Bm / 1.65, 2.1) * Math.pow(p.f / 50, 1.3);
+        const P0_kw = (W_core * wSp * p.kb) / 1000;
+        const i0Pct = Math.max(0.25, Math.min(2.5, 0.35 + 0.45 * Math.pow(p.Bm / 1.65, 4) * Math.pow(10 / Math.max(0.5, p.S_mva), 0.25)));
+
+        // 2. Winding Geometry, Copper Weight & DC I^2R
+        const aHv_mm2 = Ihv_ph / p.J;
+        const aLv_mm2 = Ilv_ph / p.J;
+        const dDuct_m = (p.dOil_mm + p.dPb_mm) / 1000;
+        const coreClear = Math.max(0.006, 0.006 + 0.00035 * p.Vlv_kv); // core-to-LV clearance (m)
+        const rLvIn = (dCore / 2) + coreClear;
+        // Estimate radial coil build from copper area & window height (with insulation fill ~0.48)
+        const tLv = Math.max(0.006, (Nlv * aLv_mm2 * 1e-6) / (0.50 * Hw * 0.88));
+        const rLvOut = rLvIn + tLv;
+        const rHvIn = rLvOut + dDuct_m;
+        const tHv = Math.max(0.008, (Nhv * aHv_mm2 * 1e-6) / (0.44 * Hw * 0.88));
+        const rHvOut = rHvIn + tHv;
+        const Dm_lv = 2 * (rLvIn + tLv / 2);
+        const Dm_hv = 2 * (rHvIn + tHv / 2);
+        const Dm_duct = 2 * (rLvOut + dDuct_m / 2);
+        const lmt_lv = Math.PI * Dm_lv;
+        const lmt_hv = Math.PI * Dm_hv;
+        const lmt_duct = Math.PI * Dm_duct;
+
+        const isAl = p.conductor === 'Al';
+        const rho75 = isAl ? 0.0345 : 0.021; // ohm*mm^2/m at 75 deg C
+        const rhoCond = isAl ? 2703 : 8890;  // kg/m^3
+        const yieldLimit = isAl ? 70 : 120;  // MPa annealed yield limit
+        const jRef = isAl ? 1.6 : 2.9;       // nominal ONAN current density reference
+        const Rlv = (rho75 * Nlv * lmt_lv) / aLv_mm2;
+        const Rhv = (rho75 * Nhv * lmt_hv) / aHv_mm2;
+        const Pcu_lv_kw = (3 * Ilv_ph * Ilv_ph * Rlv) / 1000;
+        const Pcu_hv_kw = (3 * Ihv_ph * Ihv_ph * Rhv) / 1000;
+        const Pcu_dc_kw = Pcu_lv_kw + Pcu_hv_kw;
+        const Pstray_kw = Pcu_dc_kw * (p.strayPct / 100);
+        const Pk_kw = Pcu_dc_kw + Pstray_kw;
+
+        const W_cu = 3 * rhoCond * (Nlv * lmt_lv * aLv_mm2 * 1e-6 + Nhv * lmt_hv * aHv_mm2 * 1e-6);
+
+        // 3. Leakage Impedance (%Z), X/R & Regulation
+        const dEff_m = dDuct_m + (tLv + tHv) / 3;
+        const NI_rms = Nhv * Ihv_ph;
+        const pctX = ((2 * Math.PI * p.f * mu0 * NI_rms * lmt_duct * dEff_m * p.kRog) / (Et * Hw * 0.90)) * 100;
+        const pctR = (Pk_kw / S_kva) * 100;
+        const pctZ = Math.hypot(pctR, pctX);
+        const xrRatio = pctX / Math.max(0.05, pctR);
+        const kAsym = 1.02 + 0.98 * Math.exp(-3.0 / xrRatio);
+        const kPk = kAsym * Math.SQRT2;
+
+        const calcReg = (pf) => {
+          const sinT = Math.sqrt(Math.max(0, 1 - pf * pf));
+          return pctR * pf + pctX * sinT + Math.pow(pctX * pf - pctR * sinT, 2) / 200;
+        };
+        const reg10 = calcReg(1.0);
+        const reg085 = calcReg(0.85);
+        const reg080 = calcReg(0.80);
+
+        // 4. Efficiency
+        const xOpt = Math.sqrt(P0_kw / Math.max(0.01, Pk_kw));
+        const effAt = (x, pf) => {
+          const pout = x * S_kva * pf;
+          return (pout / (pout + P0_kw + x * x * Pk_kw)) * 100;
+        };
+        const maxEff10 = effAt(xOpt, 1.0);
+        const fullEff10 = effAt(1.0, 1.0);
+        const fullEff085 = effAt(1.0, 0.85);
+
+        // 5. Dielectric E-Field (IS 2026 class voltages)
+        const dEq_mm = p.dOil_mm + 0.5 * p.dPb_mm;
+        const vHvPk = (p.Vhv_kv / Math.sqrt(3)) * Math.SQRT2;
+        const vLvPk = (p.Vlv_kv / Math.sqrt(3)) * Math.SQRT2;
+        const phaseDeg = (p.vec.endsWith('11') ? 30 : 0);
+        const vDuctPk = Math.sqrt(vHvPk * vHvPk + vLvPk * vLvPk - 2 * vHvPk * vLvPk * Math.cos((phaseDeg * Math.PI) / 180));
+        const vAcTestRms = p.Vhv_kv >= 380 ? 570 : (p.Vhv_kv >= 200 ? 395 : (p.Vhv_kv >= 110 ? 230 : (p.Vhv_kv >= 60 ? 140 : (p.Vhv_kv >= 30 ? 70 : (p.Vhv_kv >= 18 ? 50 : (p.Vhv_kv >= 6 ? 28 : 10))))));
+        const vBil = p.Vhv_kv >= 380 ? 1300 : (p.Vhv_kv >= 200 ? 950 : (p.Vhv_kv >= 110 ? 550 : (p.Vhv_kv >= 60 ? 325 : (p.Vhv_kv >= 30 ? 170 : (p.Vhv_kv >= 18 ? 125 : (p.Vhv_kv >= 6 ? 75 : 40))))));
+        const eOilNorm = vDuctPk / dEq_mm;
+        const ePbNorm = 0.5 * eOilNorm;
+        const eOilAc = (vAcTestRms * Math.SQRT2) / dEq_mm;
+        const eOilBil = vBil / dEq_mm;
+
+        // 6. Short-Circuit Mechanical Forces
+        const iScRms = Ihv_ph / (pctZ / 100);
+        const iScPk = iScRms * kPk;
+        const niScPk = Nhv * iScPk;
+        const bLeakSc = (mu0 * p.kRog * niScPk) / (Hw * 0.90);
+        const fRadSc_kn = (0.5 * bLeakSc * niScPk * lmt_duct) / 1000;
+        const tHoop_kn = fRadSc_kn / (2 * Math.PI);
+        const sigmaHoop_mpa = (tHoop_kn * 1000) / (Nhv * aHv_mm2); // N / mm^2 = MPa
+        const fAxComp_kn = ((mu0 * niScPk * niScPk * lmt_duct * dEff_m) / (2 * Math.pow(Hw * 0.90, 2))) / 1000;
+
+        // 7. Tank, Oil & Thermal Cooling
+        const dOutHv = 2 * rHvOut;
+        const sideClear = Math.max(0.04, 0.035 + 0.0012 * p.Vhv_kv);
+        const L_tank = 2 * Dcc + dOutHv + 2 * sideClear;
+        const W_tank = dOutHv + 2 * sideClear + (p.S_kva < 500 ? 0.04 : 0.08);
+        const H_tank = H_frame + (p.S_kva < 500 ? 0.18 : 0.32) + 0.0018 * p.Vhv_kv;
+        const volTank_L = L_tank * W_tank * H_tank * 1000;
+        const volActive_L = ((W_core / 7650) + (W_cu / rhoCond)) * 1000 * 1.25;
+        const oilVol_L = Math.max(15, (volTank_L - volActive_L) * 1.08);
+        const W_oil = oilVol_L * 0.87; // mineral oil density 0.87 kg/L
+        const tankThick = p.S_kva < 250 ? 0.003 : (p.S_kva < 2500 ? 0.005 : (p.S_mva < 50 ? 0.008 : 0.010));
+        const W_tankSteel = (2 * (L_tank * H_tank + W_tank * H_tank) + 2 * L_tank * W_tank) * tankThick * 7850 * 1.35;
+        const W_total = W_core + W_cu + W_oil + W_tankSteel;
+
+        const Ptot_w = (P0_kw + Pk_kw) * 1000;
+        const hCoeff = p.cooling === 'OFAF' ? 26.5 : (p.cooling === 'ONAF' ? 18.5 : 12.5); // W / (m^2 * degC)
+        const targetOilRise = 44; // design target <= 50 deg C
+        const aTankWall = 2 * (L_tank + W_tank) * H_tank;
+        const aCoolReq = Ptot_w / (hCoeff * targetOilRise);
+        const aRadNeeded = Math.max(0, aCoolReq - aTankWall);
+        const finArea = p.S_kva < 500 ? 0.65 : 1.85; // m^2 per radiator fin
+        const totalFins = Math.ceil(aRadNeeded / finArea);
+        const aActual = aTankWall + totalFins * finArea;
+        const dThetaOil = Ptot_w / (hCoeff * aActual);
+        const dThetaWind = dThetaOil + 10.5 * Math.pow(p.J / jRef, 1.6);
+
+        // 8. Tap Changer Schedule (OLTC / OCTC / No Tap)
+        const taps = [];
+        let tapMaxPct = 0, tapMinPct = 0;
+        if (p.tapMode === 'none') {
+          taps.push({
+            tapNo: 'Fixed',
+            pct: 0,
+            vTapKv: p.Vhv_kv,
+            nTap: Nhv,
+            iTapLine: Ihv_line,
+            lineRatio: p.Vhv_kv / p.Vlv_kv,
+            isNom: true,
+            isFixed: true
+          });
+        } else {
+          tapMaxPct = (p.tapNom - 1) * p.tapStep;
+          tapMinPct = (p.tapNom - p.tapCount) * p.tapStep;
+          for (let tapNo = 1; tapNo <= p.tapCount; tapNo++) {
+            const pct = (p.tapNom - tapNo) * p.tapStep;
+            const vTapKv = p.Vhv_kv * (1 + pct / 100);
+            const nTap = Math.max(1, Math.round(Nhv * (1 + pct / 100)));
+            const iTapLine = S_va / (Math.sqrt(3) * Math.max(0.01, vTapKv) * 1000);
+            taps.push({
+              tapNo,
+              pct,
+              vTapKv,
+              nTap,
+              iTapLine,
+              lineRatio: vTapKv / p.Vlv_kv,
+              isNom: tapNo === p.tapNom,
+              isFixed: false
+            });
+          }
+        }
+
+        // Save latest design for CSV export
+        window.__lastDesign = { p, Et, Nhv, Nlv, ratioErrPct, phiM, Ac, Ag, dCore, Aw, Ww, Hw, Dcc, W_frame, H_frame, W_core, P0_kw, i0Pct, aHv_mm2, aLv_mm2, tLv, tHv, Rlv, Rhv, Pcu_dc_kw, Pstray_kw, Pk_kw, W_cu, dEff_m, pctX, pctR, pctZ, xrRatio, kPk, reg085, xOpt, maxEff10, fullEff10, iScRms, iScPk, fRadSc_kn, tHoop_kn, sigmaHoop_mpa, L_tank, W_tank, H_tank, oilVol_L, W_oil, W_tankSteel, W_total, totalFins, dThetaOil, dThetaWind, Ihv_line, Ilv_line, Ihv_ph, Ilv_ph, hvDelta, lvDelta, vAcTestRms, vBil, taps };
+        // Update all UI elements
+        updateUI(p, {
+          Et, Nhv, Nlv, ratioErrPct, targetCoilRatio, actualCoilRatio,
+          Vhv_ph, Vlv_ph, Ihv_line, Ilv_line, Ihv_ph, Ilv_ph, hvDelta, lvDelta,
+          phiM, Ac, Ag, dCore, Aw, Ww, Hw, Dcc, W_frame, H_frame, Hy, W_core, wSp, P0_kw, i0Pct,
+          aHv_mm2, aLv_mm2, tLv, tHv, Dm_lv, Dm_hv, Dm_duct, lmt_lv, lmt_hv, Rlv, Rhv,
+          Pcu_lv_kw, Pcu_hv_kw, Pcu_dc_kw, Pstray_kw, Pk_kw, W_cu,
+          dEff_m, pctX, pctR, pctZ, xrRatio, kAsym, kPk, reg10, reg085, reg080,
+          xOpt, maxEff10, fullEff10, fullEff085, effAt,
+          dEq_mm, vDuctPk, vAcTestRms, vBil, eOilNorm, ePbNorm, eOilAc, eOilBil,
+          iScRms, iScPk, bLeakSc, fRadSc_kn, tHoop_kn, sigmaHoop_mpa, fAxComp_kn,
+          L_tank, W_tank, H_tank, oilVol_L, W_oil, W_tankSteel, W_total,
+          aTankWall, aCoolReq, totalFins, finArea, dThetaOil, dThetaWind, taps, tapMaxPct, tapMinPct
+        });
+      }
+
+      function updateUI(p, r) {
+        // Tap controls UI enable/disable state
+        const isNoTap = p.tapMode === 'none';
+        const tapBox = document.getElementById('tapControlsBox');
+        tapBox.classList.toggle('opacity-50', isNoTap);
+        ['inTapCount', 'inTapStep', 'inTapNom'].forEach(id => {
+          document.getElementById(id).disabled = isNoTap;
+        });
+        const tapHint = document.getElementById('tapRangeHint');
+        if (isNoTap) {
+          tapHint.textContent = 'No Tap Changer — Fixed HV winding (nominal turns only)';
+        } else {
+          const maxStr = `${r.tapMaxPct >= 0 ? '+' : ''}${r.tapMaxPct.toFixed(2)}%`;
+          const minStr = `${r.tapMinPct >= 0 ? '+' : ''}${r.tapMinPct.toFixed(2)}%`;
+          tapHint.textContent = `Range: ${maxStr} to ${minStr} (${p.tapCount} taps, ${p.tapStep}% step, Tap ${p.tapNom} nom.)`;
+        }
+
+        // Header & KPI Strip
+        const tapHdrTag = isNoTap ? 'No Tap' : `${p.tapCount} Taps (${p.tapMode.toUpperCase()})`;
+        document.getElementById('hdrSpec').textContent = `${fmtRating(p.S_kva)} • ${p.Vhv_kv}/${p.Vlv_kv} kV • ${p.vec} • ${tapHdrTag}`;
+        const anyPresetActive = Array.from(document.querySelectorAll('.preset-btn')).some(b => b.classList.contains('active'));
+        document.getElementById('customBadge').classList.toggle('hidden', anyPresetActive);
+        document.getElementById('kpiEt').textContent = `${r.Et.toFixed(r.Et < 10 ? 2 : 1)} V/turn`;
+        document.getElementById('kpiCore').textContent = `${(r.dCore * 1000).toFixed(0)} mm`;
+        document.getElementById('kpiZ').textContent = `${r.pctZ.toFixed(2)}%`;
+        document.getElementById('kpiP0').textContent = fmtPower(r.P0_kw);
+        document.getElementById('kpiPk').textContent = fmtPower(r.Pk_kw);
+        document.getElementById('kpiEff').textContent = `${r.maxEff10.toFixed(2)}%`;
+
+        // Design Compliance Checks
+        const checks = [];
+        if (p.Bm > 1.73) checks.push({ ok: false, msg: `Core Bm = ${p.Bm.toFixed(2)} T is high (>1.73 T); risk of saturation at +10% overvoltage (${(p.Bm * 1.1).toFixed(2)} T).` });
+        if (Math.abs(r.ratioErrPct) > 0.5) checks.push({ ok: false, msg: `Turns ratio error (${r.ratioErrPct.toFixed(2)}%) exceeds IS 2026 ±0.5% tolerance — adjust K slightly.` });
+        const condLimit = p.conductor === 'Al' ? 70 : 120;
+        const condName = p.conductor === 'Al' ? 'aluminium' : 'copper';
+        if (r.sigmaHoop_mpa > condLimit) checks.push({ ok: false, msg: `HV ${condName} hoop stress (${r.sigmaHoop_mpa.toFixed(0)} MPa) exceeds ~${condLimit} MPa limit — increase %Z (oil duct) or lower J.` });
+        if (r.dThetaOil > 50 || r.dThetaWind > 55) checks.push({ ok: false, msg: `Thermal rise (Oil ${r.dThetaOil.toFixed(1)}°C / Winding ${r.dThetaWind.toFixed(1)}°C) exceeds IS 2026 50/55°C limits — lower J or switch to ONAF.` });
+        if (r.eOilAc > 6.5) checks.push({ ok: false, msg: `AC withstand oil stress (${r.eOilAc.toFixed(2)} kV/mm) is elevated — increase oil duct d_oil or pressboard barriers.` });
+
+        // IS 1180 Table 3 / Table 6 compliance check (up to 11 kV class, exact preferred kVA match)
+        const stdRow = p.Vhv_kv <= 12.5 ? STD_11KV_LOSSES.find(row => Math.abs(row.kva - p.S_kva) < 0.5) : null;
+        const pTot50_w = (r.P0_kw + 0.25 * r.Pk_kw) * 1000;
+        const pTot100_w = (r.P0_kw + r.Pk_kw) * 1000;
+        if (stdRow) {
+          const [lim50, lim100] = stdRow.levels[p.eeLevel];
+          if (pTot50_w > lim50) checks.push({ ok: false, msg: `Total loss at 50% load (${pTot50_w.toFixed(0)} W) exceeds ${stdRow.tbl} Level ${p.eeLevel} limit (${lim50} W) — lower Bm or use Hi-B CRGO.` });
+          if (pTot100_w > lim100) checks.push({ ok: false, msg: `Total loss at 100% load (${pTot100_w.toFixed(0)} W) exceeds ${stdRow.tbl} Level ${p.eeLevel} limit (${lim100} W) — lower J or increase K.` });
+          const zErrPct = Math.abs(r.pctZ - stdRow.z) / stdRow.z * 100;
+          if (zErrPct > 10) checks.push({ ok: false, msg: `Impedance %Z (${r.pctZ.toFixed(2)}%) differs from standard ${stdRow.z.toFixed(2)}% by ${zErrPct.toFixed(1)}% (>±10% tolerance) — adjust oil duct d_oil.` });
+        }
+
+        const badge = document.getElementById('designStatusBadge');
+        const alertBox = document.getElementById('outDesignAlerts');
+        if (checks.length === 0) {
+          badge.className = 'px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 mono text-[11px]';
+          badge.textContent = 'IS 2026 Checks: ALL PASS';
+          alertBox.innerHTML = `<div class="text-emerald-300 font-medium">All IS 2026 / IEC 60076 checks passed:</div>
+            <div class="text-slate-300">Overvoltage flux (+10%) = <span class="mono text-cyan-300">${(p.Bm * 1.1).toFixed(2)} T</span> (&lt;1.90 T knee) &bull; Ratio error = <span class="mono text-emerald-300">${r.ratioErrPct >= 0 ? '+' : ''}${r.ratioErrPct.toFixed(2)}%</span> &bull; SC Hoop stress = <span class="mono text-sky-300">${r.sigmaHoop_mpa.toFixed(0)} MPa</span> &bull; Oil/Winding rise = <span class="mono text-emerald-300">${r.dThetaOil.toFixed(1)}&deg;C / ${r.dThetaWind.toFixed(1)}&deg;C</span>.</div>`;
+        } else {
+          badge.className = 'px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/15 text-amber-300 mono text-[11px]';
+          badge.textContent = `Design Warnings: ${checks.length}`;
+          alertBox.innerHTML = `<div class="text-amber-300 font-semibold">Design Check Alerts (${checks.length}):</div>` +
+            checks.map(c => `<div class="text-rose-300">&bull; ${c.msg}</div>`).join('');
+        }
+
+        // Tab 2: Core Calculations
+        document.getElementById('outCoreCalc').innerHTML = `
+          <div>Volts/Turn E<sub>t</sub> = <span class="text-sky-300 font-bold">${r.Et.toFixed(2)} V</span> (locked by integer N<sub>LV</sub>=${r.Nlv}) &bull; Peak Flux &Phi;<sub>m</sub> = <span class="text-slate-100">${(r.phiM * 1000).toFixed(1)} mWb</span></div>
+          <div>Net Iron Area A<sub>c</sub> = <span class="text-cyan-300 font-bold">${r.Ac.toFixed(4)} m&sup2;</span> (${(r.Ac * 1e4).toFixed(0)} cm&sup2;) &bull; Gross A<sub>g</sub> = ${r.Ag.toFixed(4)} m&sup2;</div>
+          <div>Core Circle Dia d = <span class="text-cyan-200 font-bold">${(r.dCore * 1000).toFixed(0)} mm</span> &bull; Limb Centers D<sub>cc</sub> = ${(r.Dcc * 1000).toFixed(0)} mm</div>
+          <div>Window A<sub>w</sub> = ${r.Aw.toFixed(3)} m&sup2; &rArr; Width W<sub>w</sub> = <span class="text-slate-100">${(r.Ww * 1000).toFixed(0)} mm</span>, Height H<sub>w</sub> = <span class="text-slate-100">${(r.Hw * 1000).toFixed(0)} mm</span></div>
+          <div>Frame Size: Width <span class="text-slate-100">${(r.W_frame * 1000).toFixed(0)} mm</span> &times; Height <span class="text-slate-100">${(r.H_frame * 1000).toFixed(0)} mm</span> &bull; Core Steel Weight = <span class="text-amber-300 font-semibold">${r.W_core.toFixed(0)} kg</span></div>
+          <div class="pt-1 border-t border-slate-800">Specific Loss w<sub>sp</sub> = ${r.wSp.toFixed(2)} W/kg &rArr; <strong class="text-emerald-300">No-Load Loss P<sub>0</sub> = ${r.P0_kw.toFixed(2)} kW</strong> &bull; No-Load I<sub>0</sub> &approx; ${r.i0Pct.toFixed(2)}%</div>`;
+
+        document.getElementById('coreFrameBadge').textContent = `${(r.W_frame * 1000).toFixed(0)} mm × ${(r.H_frame * 1000).toFixed(0)} mm`;
+        renderCoreSvg(r);
+
+        // Tab 3: Windings & OLTC
+        const rBadge = document.getElementById('ratioCheckBadge');
+        rBadge.textContent = `Error: ${r.ratioErrPct >= 0 ? '+' : ''}${r.ratioErrPct.toFixed(2)}% (IS ±0.5%)`;
+        rBadge.className = Math.abs(r.ratioErrPct) <= 0.5
+          ? 'mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300'
+          : 'mono text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+
+        document.getElementById('outWindingCalc').innerHTML = `
+          <div>HV (${r.hvDelta ? 'Delta' : 'Star'}): V<sub>ph</sub> = ${(r.Vhv_ph / 1000).toFixed(2)} kV, I<sub>line</sub> = ${r.Ihv_line.toFixed(1)} A, I<sub>ph</sub> = <span class="text-sky-300 font-bold">${r.Ihv_ph.toFixed(1)} A</span></div>
+          <div>LV (${r.lvDelta ? 'Delta' : 'Star'}): V<sub>ph</sub> = ${(r.Vlv_ph / 1000).toFixed(3)} kV, I<sub>line</sub> = ${r.Ilv_line.toFixed(1)} A, I<sub>ph</sub> = <span class="text-amber-300 font-bold">${r.Ilv_ph.toFixed(1)} A</span></div>
+          <div>Integer Turns: N<sub>LV</sub> = <span class="text-amber-300 font-bold">${r.Nlv}</span>, N<sub>HV,nom</sub> = <span class="text-sky-300 font-bold">${r.Nhv}</span> (Coil Ratio ${r.actualCoilRatio.toFixed(3)} vs. ideal ${r.targetCoilRatio.toFixed(3)})</div>
+          <div>Copper Area (J=${p.J}): a<sub>HV</sub> = <span class="text-slate-100">${r.aHv_mm2.toFixed(1)} mm&sup2;</span>, a<sub>LV</sub> = <span class="text-slate-100">${r.aLv_mm2.toFixed(1)} mm&sup2;</span></div>
+          <div>Radial Build: t<sub>LV</sub> = ${(r.tLv * 1000).toFixed(0)} mm, Duct = ${(p.dOil_mm + p.dPb_mm).toFixed(0)} mm, t<sub>HV</sub> = ${(r.tHv * 1000).toFixed(0)} mm (Mean D<sub>m</sub> = ${(r.Dm_duct * 1000).toFixed(0)} mm)</div>
+          <div>Resistance (75&deg;C): R<sub>HV</sub> = <span class="text-sky-200">${r.Rhv.toFixed(3)} &Omega;</span>, R<sub>LV</sub> = <span class="text-amber-200">${r.Rlv.toFixed(4)} &Omega;</span> &bull; Copper Weight = <span class="text-amber-300 font-semibold">${r.W_cu.toFixed(0)} kg</span></div>`;
+
+        if (isNoTap) {
+          document.getElementById('oltcSummary').textContent = 'No Tap (Fixed Winding)';
+          document.getElementById('oltcTableBody').innerHTML = `
+            <tr class="bg-sky-500/15 text-sky-200 font-semibold">
+              <td class="px-2.5 py-2">Fixed (Nom)</td>
+              <td class="px-2.5 py-2">0.00%</td>
+              <td class="px-2.5 py-2">${p.Vhv_kv.toFixed(2)} kV</td>
+              <td class="px-2.5 py-2">${r.Nhv}</td>
+              <td class="px-2.5 py-2">${r.Ihv_line.toFixed(1)} A</td>
+              <td class="px-2.5 py-2">${(p.Vhv_kv / p.Vlv_kv).toFixed(3)}</td>
+            </tr>
+            <tr>
+              <td colspan="6" class="px-3 py-3 text-slate-400 font-sans text-xs">
+                Tap changer disabled (<strong class="text-slate-200">No Tap</strong>). Winding has fixed nominal turns (N<sub>HV</sub> = ${r.Nhv}) with no regulating tap coils. Switch <em>Tap Changer Type</em> in Tab 1 to OLTC or OCTC to configure custom tap counts.
+              </td>
+            </tr>`;
+        } else {
+          const maxStr = `${r.tapMaxPct >= 0 ? '+' : ''}${r.tapMaxPct.toFixed(2)}%`;
+          const minStr = `${r.tapMinPct >= 0 ? '+' : ''}${r.tapMinPct.toFixed(2)}%`;
+          document.getElementById('oltcSummary').textContent = `${p.tapCount} Taps • ${p.tapMode.toUpperCase()} (${maxStr} to ${minStr})`;
+          document.getElementById('oltcTableBody').innerHTML = r.taps.map(t => `
+            <tr class="${t.isNom ? 'bg-sky-500/15 text-sky-200 font-semibold' : 'hover:bg-slate-900/60'}">
+              <td class="px-2.5 py-1.5">Tap ${t.tapNo}${t.isNom ? ' (Nom)' : ''}</td>
+              <td class="px-2.5 py-1.5">${t.pct > 0 ? '+' : ''}${t.pct.toFixed(2)}%</td>
+              <td class="px-2.5 py-1.5">${t.vTapKv.toFixed(t.vTapKv < 5 ? 3 : 2)} kV</td>
+              <td class="px-2.5 py-1.5">${t.nTap}</td>
+              <td class="px-2.5 py-1.5">${t.iTapLine.toFixed(1)} A</td>
+              <td class="px-2.5 py-1.5">${t.lineRatio.toFixed(3)}</td>
+            </tr>`).join('');
+        }
+
+        // Tab 4: Impedance, Losses & Charts
+        document.getElementById('outImpedanceCalc').innerHTML = `
+          <div>Effective Duct d<sub>eff</sub> = ${(p.dOil_mm + p.dPb_mm)} + (${(r.tLv * 1000).toFixed(0)}+${(r.tHv * 1000).toFixed(0)})/3 = <span class="text-slate-100 font-semibold">${(r.dEff_m * 1000).toFixed(1)} mm</span></div>
+          <div>% Reactance (%X) = <span class="text-amber-300 font-bold">${r.pctX.toFixed(2)}%</span> &bull; % Resistance (%R) = <span class="text-sky-300 font-semibold">${r.pctR.toFixed(2)}%</span></div>
+          <div>Percentage Impedance <strong class="text-amber-200">%Z = ${r.pctZ.toFixed(2)}%</strong> &bull; X/R = <span class="text-sky-300 font-semibold">${r.xrRatio.toFixed(1)}</span> (k&radic;2 = ${r.kPk.toFixed(2)})</div>
+          <div class="pt-1 border-t border-slate-800">Full-Load Regulation: PF 1.0 = <span class="text-emerald-300">${r.reg10.toFixed(2)}%</span> &bull; PF 0.85 lag = <span class="text-amber-300">${r.reg085.toFixed(2)}%</span> &bull; PF 0.80 lag = <span class="text-rose-300">${r.reg080.toFixed(2)}%</span></div>`;
+
+        document.getElementById('outLossCalc').innerHTML = `
+          <div>No-Load Core Loss P<sub>0</sub> = <span class="text-emerald-300 font-bold">${r.P0_kw.toFixed(2)} kW</span> (24&times;7 fixed loss)</div>
+          <div>DC Copper I&sup2;R (75&deg;C): HV ${r.Pcu_hv_kw.toFixed(1)} kW + LV ${r.Pcu_lv_kw.toFixed(1)} kW = <span class="text-sky-300 font-semibold">${r.Pcu_dc_kw.toFixed(1)} kW</span></div>
+          <div>Eddy + Stray (${p.strayPct}%) = ${r.Pstray_kw.toFixed(1)} kW &rArr; <strong class="text-rose-300">Full-Load Loss P<sub>k</sub> = ${r.Pk_kw.toFixed(1)} kW</strong></div>
+          <div class="pt-1 border-t border-slate-800">Loss Ratio P<sub>k</sub>/P<sub>0</sub> = <span class="text-slate-100">${(r.Pk_kw / Math.max(0.01, r.P0_kw)).toFixed(1)}</span> &rArr; Peak &eta; at <strong class="text-teal-300">${(r.xOpt * 100).toFixed(1)}% load (${r.maxEff10.toFixed(2)}%)</strong></div>
+          <div>Full-Load Efficiency: Unity PF = <span class="text-teal-300">${r.fullEff10.toFixed(2)}%</span> &bull; 0.85 PF = <span class="text-sky-300">${r.fullEff085.toFixed(2)}%</span></div>`;
+
+        if (chartEff && chartLoss) {
+          const loads = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0, 1.1, 1.2];
+          chartEff.data.datasets[0].data = loads.map(x => Number(r.effAt(x, 1.0).toFixed(3)));
+          chartEff.data.datasets[1].data = loads.map(x => Number(r.effAt(x, 0.85).toFixed(3)));
+          chartEff.update('none');
+
+          chartLoss.data.datasets[0].data = [
+            Number(r.P0_kw.toFixed(2)),
+            Number(r.Pcu_hv_kw.toFixed(2)),
+            Number(r.Pcu_lv_kw.toFixed(2)),
+            Number(r.Pstray_kw.toFixed(2))
+          ];
+          chartLoss.update('none');
+        }
+
+        renderStdTable(p, r, stdRow, pTot50_w, pTot100_w);
+        renderSensitivity(p, r);
+        renderCoilLayout(p, r);
+        renderTab7(p, r);
+        renderBhAndDerate(p, r);
+
+        // Tab 5: Dielectric, Forces & Tank
+        document.getElementById('outDielCalc').innerHTML = `
+          <div>Total Duct = ${(p.dOil_mm + p.dPb_mm).toFixed(0)} mm &rArr; Equiv. Oil d<sub>eq</sub> = <span class="text-slate-100 font-semibold">${r.dEq_mm.toFixed(1)} mm</span></div>
+          <div>Normal (${r.vDuctPk.toFixed(1)} kV<sub>pk</sub>): E<sub>oil</sub> = <span class="text-violet-300 font-bold">${r.eOilNorm.toFixed(2)} kV/mm</span>, E<sub>pb</sub> = ${r.ePbNorm.toFixed(2)} kV/mm</div>
+          <div>${r.vAcTestRms} kV AC Test: E<sub>oil</sub> = <span class="text-fuchsia-300 font-bold">${r.eOilAc.toFixed(2)} kV/mm</span></div>
+          <div>${r.vBil} kV BIL Impulse: E<sub>oil</sub> = <span class="text-amber-300 font-bold">${r.eOilBil.toFixed(2)} kV/mm</span></div>`;
+
+        document.getElementById('outForceCalc').innerHTML = `
+          <div>Fault I<sub>sc,rms</sub> = ${r.iScRms.toFixed(0)} A &rArr; Peak I<sub>sc,pk</sub> = <span class="text-rose-400 font-bold">${r.iScPk.toFixed(0)} A</span></div>
+          <div>Duct Peak B<sub>leak,sc</sub> = <span class="text-amber-300 font-bold">${r.bLeakSc.toFixed(2)} T</span> (k<sub>R</sub>=${p.kRog})</div>
+          <div>Radial Burst F<sub>rad</sub> = <span class="text-rose-300 font-bold">${r.fRadSc_kn.toFixed(0)} kN</span> (${(r.fRadSc_kn / 1000).toFixed(2)} MN)</div>
+          <div>HV Hoop Tension T<sub>hoop</sub> = ${r.tHoop_kn.toFixed(0)} kN (${(r.tHoop_kn / 9.81).toFixed(1)} t) &rArr; <strong class="${r.sigmaHoop_mpa > 120 ? 'text-rose-400' : 'text-emerald-300'}">&sigma; = ${r.sigmaHoop_mpa.toFixed(0)} MPa</strong></div>
+          <div>Axial Compression F<sub>ax</sub> = <span class="text-yellow-300 font-semibold">${r.fAxComp_kn.toFixed(0)} kN</span> (${(r.fAxComp_kn / 9.81).toFixed(1)} tonnes)</div>`;
+
+        document.getElementById('outTankCalc').innerHTML = `
+          <div>Tank Size (L&times;W&times;H): <span class="text-slate-100 font-semibold">${(r.L_tank * 1000).toFixed(0)} &times; ${(r.W_tank * 1000).toFixed(0)} &times; ${(r.H_tank * 1000).toFixed(0)} mm</span></div>
+          <div>Est. Oil Volume = <span class="text-sky-300 font-bold">${r.oilVol_L.toFixed(0)} L</span> (${r.W_oil.toFixed(0)} kg) &bull; Total Weight &approx; <span class="text-amber-300 font-bold">${(r.W_total / 1000).toFixed(1)} tonnes</span></div>
+          <div>Total Full-Load Loss = ${(r.P0_kw + r.Pk_kw).toFixed(1)} kW &rArr; Cooling Area Req: ${r.aCoolReq.toFixed(1)} m&sup2;</div>
+          <div>Pressed Radiator Fins (${p.cooling}): <span class="text-emerald-300 font-bold">${r.totalFins} fins</span> (${r.finArea.toFixed(2)} m&sup2;/fin)</div>
+          <div class="pt-1 border-t border-slate-800">Top-Oil Rise &Delta;&theta;<sub>oil</sub> = <strong class="${r.dThetaOil > 50 ? 'text-rose-400' : 'text-emerald-300'}">${r.dThetaOil.toFixed(1)}&deg;C</strong> &bull; Winding Rise = <strong class="${r.dThetaWind > 55 ? 'text-rose-400' : 'text-emerald-300'}">${r.dThetaWind.toFixed(1)}&deg;C</strong> (Amb ${p.amb}&deg;C)</div>`;
+      }
+
+      // ============================================================
+      // 4. SCALED 2D CORE FRAME & STEPPED SECTION SVG
+      // ============================================================
+      function renderCoreSvg(r) {
+        const svg = document.getElementById('svgCoreFrame');
+        // Normalize core frame into left box (x: 30..340, y: 34..236)
+        const scale = Math.min(290 / r.W_frame, 190 / r.H_frame);
+        const fW = r.W_frame * scale;
+        const fH = r.H_frame * scale;
+        const dPx = r.dCore * scale;
+        const wwPx = r.Ww * scale;
+        const hwPx = r.Hw * scale;
+        const hyPx = r.Hy * scale;
+        const x0 = 30 + (290 - fW) / 2;
+        const y0 = 34 + (190 - fH) / 2;
+
+        // Right side: stepped cruciform core circle
+        const cx = 456, cy = 132, rad = 64;
+        const s1w = rad * 1.72, s1h = rad * 0.84;
+        const s2w = rad * 1.38, s2h = rad * 1.38;
+        const s3w = rad * 0.84, s3h = rad * 1.72;
+
+        svg.innerHTML = `
+          <rect x="${x0}" y="${y0}" width="${fW}" height="${fH}" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.4" />
+          <rect x="${x0 + dPx}" y="${y0 + hyPx}" width="${wwPx}" height="${hwPx}" fill="#020617" stroke="#64748b" stroke-width="1" />
+          <rect x="${x0 + 2 * dPx + wwPx}" y="${y0 + hyPx}" width="${wwPx}" height="${hwPx}" fill="#020617" stroke="#64748b" stroke-width="1" />
+          <rect x="${x0 + dPx * 0.1}" y="${y0 + hyPx + 6}" width="${dPx * 0.8}" height="${hwPx - 12}" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-dasharray="3 2" stroke-width="1" />
+          <rect x="${x0 + dPx + wwPx + dPx * 0.1}" y="${y0 + hyPx + 6}" width="${dPx * 0.8}" height="${hwPx - 12}" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-dasharray="3 2" stroke-width="1" />
+          <rect x="${x0 + 2 * dPx + 2 * wwPx + dPx * 0.1}" y="${y0 + hyPx + 6}" width="${dPx * 0.8}" height="${hwPx - 12}" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-dasharray="3 2" stroke-width="1" />
+          <text x="${x0 + fW / 2}" y="${y0 - 10}" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="monospace">Overall Width W = ${(r.W_frame * 1000).toFixed(0)} mm</text>
+          <text x="${x0 + fW / 2}" y="${y0 + fH + 16}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="monospace">Window: ${(r.Ww * 1000).toFixed(0)} × ${(r.Hw * 1000).toFixed(0)} mm | Dcc = ${(r.Dcc * 1000).toFixed(0)} mm</text>
+          <text x="${x0 - 12}" y="${y0 + fH / 2}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace" transform="rotate(-90 ${x0 - 12} ${y0 + fH / 2})">H = ${(r.H_frame * 1000).toFixed(0)} mm</text>
+
+          <line x1="358" y1="22" x2="358" y2="256" stroke="#334155" stroke-dasharray="4 4" stroke-width="1" />
+          <text x="${cx}" y="30" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="600">Stepped Cruciform Limb</text>
+          <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="1.3" />
+          <rect x="${cx - s1w / 2}" y="${cy - s1h / 2}" width="${s1w}" height="${s1h}" fill="#475569" stroke="#cbd5e1" stroke-width="0.9" />
+          <rect x="${cx - s2w / 2}" y="${cy - s2h / 2}" width="${s2w}" height="${s2h}" fill="#64748b" stroke="#cbd5e1" stroke-width="0.9" />
+          <rect x="${cx - s3w / 2}" y="${cy - s3h / 2}" width="${s3w}" height="${s3h}" fill="#475569" stroke="#cbd5e1" stroke-width="0.9" />
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#f8fafc" font-size="11" font-family="monospace" font-weight="600">d = ${(r.dCore * 1000).toFixed(0)} mm</text>
+          <text x="${cx}" y="${cy + rad + 22}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace">Net Ac = ${(r.Ac * 1e4).toFixed(0)} cm²</text>
+          <text x="${cx}" y="${cy + rad + 38}" text-anchor="middle" fill="#67e8f9" font-size="10" font-family="monospace">Circumscribing Circle</text>
+        `;
+      }
+
+      function renderStdTable(p, r, stdRow, pTot50_w, pTot100_w) {
+        const badge = document.getElementById('stdTableBadge');
+        badge.textContent = `Level ${p.eeLevel} Active` + (stdRow ? ` • ${stdRow.kva} kVA Matched` : '');
+
+        document.querySelectorAll('[data-lvl-hdr]').forEach(th => {
+          const isAct = parseInt(th.dataset.lvlHdr, 10) === p.eeLevel;
+          th.classList.toggle('bg-emerald-500/20', isAct);
+          th.classList.toggle('text-emerald-200', isAct);
+        });
+
+        const banner = document.getElementById('stdCheckBanner');
+        if (stdRow) {
+          const [lim50, lim100] = stdRow.levels[p.eeLevel];
+          const ok50 = pTot50_w <= lim50;
+          const ok100 = pTot100_w <= lim100;
+          const zDiffPct = ((r.pctZ - stdRow.z) / stdRow.z) * 100;
+          const okZ = Math.abs(zDiffPct) <= 10;
+          const d50 = pTot50_w - lim50;
+          const d100 = pTot100_w - lim100;
+          banner.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+            <div><strong class="text-sky-300">${stdRow.kva} kVA (${stdRow.tbl === 'T3' ? 'Table 3' : 'Table 6'}, Level ${p.eeLevel}):</strong>
+              &nbsp;50% Load: <span class="${ok50 ? 'text-emerald-300' : 'text-rose-400'} font-bold">${pTot50_w.toFixed(0)} W</span> / ${lim50} W max (${d50 >= 0 ? '+' : ''}${d50.toFixed(0)} W)
+              &bull; 100% Load: <span class="${ok100 ? 'text-emerald-300' : 'text-rose-400'} font-bold">${pTot100_w.toFixed(0)} W</span> / ${lim100} W max (${d100 >= 0 ? '+' : ''}${d100.toFixed(0)} W)
+              &bull; %Z: <span class="${okZ ? 'text-emerald-300' : 'text-amber-300'} font-bold">${r.pctZ.toFixed(2)}%</span> vs ${stdRow.z.toFixed(2)}% (${zDiffPct >= 0 ? '+' : ''}${zDiffPct.toFixed(1)}%)
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10.5px] font-bold ${ok50 && ok100 && okZ ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${ok50 && ok100 && okZ ? 'STANDARD PASS' : 'NEEDS TUNING'}</span>
+          </div>`;
+        } else {
+          banner.innerHTML = `<span class="text-slate-400">Current rating (<strong class="text-slate-200">${fmtRating(p.S_kva)} @ ${p.Vhv_kv} kV</strong>) is outside the 11 kV class preferred Table 3/6 rows (16&ndash;2500 kVA). Click any row below to load and verify a standard rating.</span>`;
+        }
+
+        const tbody = document.getElementById('stdTableBody');
+        tbody.innerHTML = STD_11KV_LOSSES.map(row => {
+          const isMatch = stdRow && row.kva === stdRow.kva;
+          const cells = [1, 2, 3, 4, 5].map(lv => {
+            const [l50, l100] = row.levels[lv];
+            const isActLv = lv === p.eeLevel;
+            const hiCls = isActLv ? (isMatch ? 'bg-emerald-500/25 text-emerald-200 font-bold' : 'bg-emerald-500/10 text-emerald-200') : '';
+            return `<td class="px-1.5 py-1 border border-slate-800/60 ${hiCls}">${l50}</td><td class="px-1.5 py-1 border border-slate-800/60 ${hiCls}">${l100}</td>`;
+          }).join('');
+          return `<tr data-std-kva="${row.kva}" class="cursor-pointer transition ${isMatch ? 'bg-sky-500/15 text-sky-100 font-semibold' : 'hover:bg-slate-800/60'}">
+            <td class="px-2 py-1 border border-slate-800/60 text-slate-400">${row.tbl}</td>
+            <td class="px-2 py-1 border border-slate-800/60 font-semibold text-sky-300">${row.kva}</td>
+            <td class="px-2 py-1 border border-slate-800/60 text-amber-300">${row.z.toFixed(2)}%</td>
+            ${cells}
+          </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-std-kva]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const kva = parseFloat(tr.dataset.stdKva);
+            document.getElementById('inS').value = kva;
+            document.getElementById('inSUnit').value = 'kVA';
+            document.getElementById('inVhv').value = 11;
+            document.getElementById('inVlv').value = 0.433;
+            document.getElementById('inVec').value = 'Dyn11';
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            autoTuneForRating();
+          });
+        });
+      }
+
+      function renderSensitivity(p, r) {
+        const sJ = document.getElementById('slideJ');
+        const sBm = document.getElementById('slideBm');
+        if (sJ) sJ.value = p.J;
+        if (sBm) sBm.value = p.Bm;
+        document.getElementById('sensJVal').textContent = `${p.J.toFixed(2)} A/mm²`;
+        document.getElementById('sensBmVal').textContent = `${p.Bm.toFixed(2)} T`;
+
+        // Live analytical impact if J increases by +0.5 A/mm^2 (constant turns, Et, Bm)
+        const jNew = p.J + 0.5;
+        const jRatio = jNew / p.J;
+        const aHvNew = r.aHv_mm2 / jRatio;
+        const wCuNew = r.W_cu / jRatio;
+        const pkNew_kw = r.Pk_kw * jRatio; // I^2R scales ~ linearly with J when conductor area = I/J
+        const pctRNew = r.pctR * jRatio;
+        const dThetaWNew = r.dThetaOil + 10.5 * Math.pow(jNew / 2.9, 1.6);
+
+        document.getElementById('outSensJ').innerHTML = `
+          <div class="text-slate-400">If J rises <strong class="text-amber-300">+0.5 A/mm&sup2;</strong> (${p.J.toFixed(1)} &rarr; ${jNew.toFixed(1)} A/mm&sup2;):</div>
+          <div>&bull; Conductor Area a<sub>HV</sub>: ${r.aHv_mm2.toFixed(1)} &rarr; <span class="text-amber-200 font-semibold">${aHvNew.toFixed(1)} mm&sup2;</span> (${((1 / jRatio - 1) * 100).toFixed(1)}%)</div>
+          <div>&bull; Copper Weight W<sub>cu</sub>: ${r.W_cu.toFixed(0)} &rarr; <span class="text-emerald-300 font-semibold">${wCuNew.toFixed(0)} kg</span> (cheaper coil)</div>
+          <div>&bull; Load Loss P<sub>k</sub> (75&deg;C): ${fmtPower(r.Pk_kw)} &rarr; <span class="text-rose-300 font-semibold">${fmtPower(pkNew_kw)}</span> (+${((jRatio - 1) * 100).toFixed(1)}%)</div>
+          <div>&bull; Winding Rise &Delta;&theta;<sub>w</sub>: ${r.dThetaWind.toFixed(1)}&deg;C &rarr; <span class="${dThetaWNew > 55 ? 'text-rose-400 font-bold' : 'text-amber-200 font-semibold'}">${dThetaWNew.toFixed(1)}&deg;C</span> &bull; %R: ${r.pctR.toFixed(2)}% &rarr; ${pctRNew.toFixed(2)}%</div>`;
+
+        // Live analytical impact if Bm increases by +0.05 T (constant Et, f, J)
+        const bmNew = Math.min(1.85, p.Bm + 0.05);
+        const acNew = r.phiM / bmNew;
+        const dNew_mm = Math.sqrt((4 * (acNew / p.ks)) / (Math.PI * p.kc)) * 1000;
+        const wCoreScale = bmNew / p.Bm; // Ac scales ~ 1/Bm
+        const wCoreNew = r.W_core / wCoreScale;
+        const wSpNew = p.wSp165 * Math.pow(bmNew / 1.65, 2.1) * Math.pow(p.f / 50, 1.3);
+        const p0New_kw = (wCoreNew * wSpNew * p.kb) / 1000;
+        const bOverNew = bmNew * 1.10;
+
+        document.getElementById('outSensBm').innerHTML = `
+          <div class="text-slate-400">If B<sub>m</sub> rises <strong class="text-cyan-300">+0.05 T</strong> (${p.Bm.toFixed(2)} &rarr; ${bmNew.toFixed(2)} T):</div>
+          <div>&bull; Core Area A<sub>c</sub>: ${(r.Ac * 1e4).toFixed(0)} &rarr; <span class="text-emerald-300 font-semibold">${(acNew * 1e4).toFixed(0)} cm&sup2;</span> (dia ${(r.dCore * 1000).toFixed(0)} &rarr; ${dNew_mm.toFixed(0)} mm)</div>
+          <div>&bull; Core Steel Weight W<sub>core</sub>: ${r.W_core.toFixed(0)} &rarr; <span class="text-emerald-300 font-semibold">${wCoreNew.toFixed(0)} kg</span> (smaller core)</div>
+          <div>&bull; No-Load Loss P<sub>0</sub>: ${fmtPower(r.P0_kw)} &rarr; <span class="text-rose-300 font-semibold">${fmtPower(p0New_kw)}</span> (+${(((p0New_kw / Math.max(0.001, r.P0_kw)) - 1) * 100).toFixed(1)}%)</div>
+          <div>&bull; +10% Overvoltage Flux: ${(p.Bm * 1.1).toFixed(2)} &rarr; <span class="${bOverNew > 1.90 ? 'text-rose-400 font-bold' : 'text-cyan-200 font-semibold'}">${bOverNew.toFixed(2)} T</span> (CRGO knee ~1.90 T)</div>`;
+      }
+
+      function suggestStrip(areaMm2) {
+        // Practical rectangular strip sizing (width/thickness ratio ~2.2 to 4.5)
+        let parallel = 1;
+        if (areaMm2 > 90) parallel = Math.ceil(areaMm2 / 48);
+        else if (areaMm2 > 45) parallel = 2;
+        const aOne = areaMm2 / parallel;
+        const thick = Math.max(1.0, Math.round(Math.sqrt(aOne / 3.0) * 4) / 4);
+        const width = Math.max(2.0, Math.round((aOne / thick) * 4) / 4);
+        return { parallel, thick, width, actualArea: parallel * thick * width };
+      }
+
+      function renderCoilLayout(p, r) {
+        const hv = suggestStrip(r.aHv_mm2);
+        const lv = suggestStrip(r.aLv_mm2);
+        const hvPitch = (hv.width * hv.parallel) + 0.8; // mm incl. paper insulation
+        const lvPitch = (lv.width * lv.parallel) + 0.8;
+        const hEff_mm = r.Hw * 0.88 * 1000;
+        const hvTurnsPerLayer = Math.max(1, Math.floor(hEff_mm / hvPitch));
+        const lvTurnsPerLayer = Math.max(1, Math.floor(hEff_mm / lvPitch));
+        const hvLayers = Math.ceil(r.Nhv / hvTurnsPerLayer);
+        const lvLayers = Math.ceil(r.Nlv / lvTurnsPerLayer);
+        const condLbl = p.conductor === 'Al' ? 'Aluminium' : 'Copper';
+
+        document.getElementById('outCoilLayout').innerHTML = `
+          <div><strong class="text-sky-300">HV ${condLbl} Strip:</strong> ${hv.parallel} &times; (${hv.width.toFixed(2)} &times; ${hv.thick.toFixed(2)} mm) = ${hv.actualArea.toFixed(1)} mm&sup2; &rArr; ~${hvTurnsPerLayer} turns/layer &times; <span class="text-sky-200 font-semibold">${hvLayers} layers</span></div>
+          <div><strong class="text-amber-300">LV ${condLbl} Strip:</strong> ${lv.parallel} &times; (${lv.width.toFixed(2)} &times; ${lv.thick.toFixed(2)} mm) = ${lv.actualArea.toFixed(1)} mm&sup2; &rArr; ~${lvTurnsPerLayer} turns/layer &times; <span class="text-amber-200 font-semibold">${lvLayers} layers</span></div>
+          <div class="text-slate-400">Active Axial Coil Height: ${hEff_mm.toFixed(0)} mm inside H<sub>w</sub> = ${(r.Hw * 1000).toFixed(0)} mm window (${(12).toFixed(0)}% end-block clearance).</div>`;
+      }
+
+      function nextStdCt(iLine) {
+        const target = iLine * 1.25;
+        const stds = [10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000];
+        return stds.find(x => x >= target) || Math.ceil(target / 500) * 500;
+      }
+
+      function fmtInr(val) {
+        if (val >= 1e7) return `₹${(val / 1e7).toFixed(2)} Cr`;
+        if (val >= 1e5) return `₹${(val / 1e5).toFixed(2)} L`;
+        return `₹${Math.round(val).toLocaleString('en-IN')}`;
+      }
+
+      function renderTab7(p, r) {
+        const isAl = p.conductor === 'Al';
+        document.getElementById('lblRateCond').innerHTML = `${isAl ? 'Aluminium' : 'Copper'} (&#8377;/kg)`;
+
+        // BOM Cost & Loss Capitalization
+        const cCrgo = r.W_core * p.rateCrgo;
+        const cCond = r.W_cu * p.rateCond;
+        const cOil = r.oilVol_L * p.rateOil;
+        const cTank = r.W_tankSteel * p.rateTank;
+        const cMat = cCrgo + cCond + cOil + cTank;
+        const cP0 = r.P0_kw * p.capA;
+        const cPk = r.Pk_kw * p.capB;
+        const cTco = cMat + cP0 + cPk;
+
+        document.getElementById('outBomCost').innerHTML = `
+          <div>CRGO Core (${r.W_core.toFixed(0)} kg): <span class="text-cyan-300 font-semibold">${fmtInr(cCrgo)}</span> &bull; ${isAl ? 'Al' : 'Cu'} Winding (${r.W_cu.toFixed(0)} kg): <span class="text-amber-300 font-semibold">${fmtInr(cCond)}</span></div>
+          <div>Mineral Oil (${r.oilVol_L.toFixed(0)} L): <span class="text-sky-300 font-semibold">${fmtInr(cOil)}</span> &bull; Tank Steel (${r.W_tankSteel.toFixed(0)} kg): <span class="text-slate-200 font-semibold">${fmtInr(cTank)}</span></div>
+          <div class="pt-1 border-t border-slate-800">Estimated Material Cost: <strong class="text-emerald-300">${fmtInr(cMat)}</strong></div>
+          <div>Capitalized P<sub>0</sub> (${fmtPower(r.P0_kw)} &times; A): <span class="text-rose-300">${fmtInr(cP0)}</span> &bull; Capitalized P<sub>k</sub> (${fmtPower(r.Pk_kw)} &times; B): <span class="text-rose-300">${fmtInr(cPk)}</span></div>
+          <div class="pt-1 border-t border-slate-800 text-sm">25-Year Total Evaluated Cost (TCO): <strong class="text-sky-300">${fmtInr(cTco)}</strong></div>`;
+
+        // Protection & Commissioning Quick Sheet
+        const ctHv = nextStdCt(r.Ihv_line);
+        const ctLv = nextStdCt(r.Ilv_line);
+        const inrushMult = (4.5 + 3.5 * Math.pow(p.Bm / 1.65, 3)).toFixed(1);
+        const inrushPkEst = r.Ihv_line * Math.SQRT2 * parseFloat(inrushMult);
+        const phaseComp = p.vec.endsWith('11') ? '−30° (HV leads LV by 30°; Yd11 comp.)' : '0° (in-phase)';
+        const iPickup87T = (r.Ihv_line * 0.25).toFixed(1);
+
+        document.getElementById('outProtSheet').innerHTML = `
+          <div class="subcard p-2.5 space-y-1">
+            <div class="text-sky-300 font-semibold">Recommended CT Ratios &amp; Vector Compensation</div>
+            <div>HV CT Primary: <strong class="text-slate-100">${ctHv}/1 A</strong> (rated ${r.Ihv_line.toFixed(1)} A) &bull; LV CT Primary: <strong class="text-slate-100">${ctLv}/1 A</strong> (rated ${r.Ilv_line.toFixed(1)} A)</div>
+            <div>Relay 87T Phase Shift (${p.vec}): <span class="text-amber-200">${phaseComp}</span> (zero-seq elimination active)</div>
+          </div>
+          <div class="subcard p-2.5 space-y-1">
+            <div class="text-rose-300 font-semibold">87T Differential &amp; Inrush Sanity Check</div>
+            <div>Suggested I<sub>diff</sub> Pickup (25%): <span class="text-emerald-300 font-bold">${iPickup87T} A</span> (HV ref.) &bull; Slope 1: 25&ndash;30% &bull; 2nd Harmonic Block: 15%</div>
+            <div>Est. Direct Inrush Peak (worst-case 0&deg; close): <span class="text-amber-300 font-bold">~${inrushMult}&times; I<sub>r,pk</sub> (&approx;${inrushPkEst.toFixed(0)} A)</span></div>
+          </div>
+          <div class="subcard p-2.5 space-y-1">
+            <div class="text-emerald-300 font-semibold">Standard Thermal &amp; Mechanical Protection Setpoints</div>
+            <div>OTI Alarm / Trip: <span class="text-slate-100">85&deg;C / 95&deg;C</span> &bull; WTI Alarm / Trip: <span class="text-slate-100">95&deg;C / 105&deg;C</span> (Amb ${p.amb}&deg;C)</div>
+            <div>Internal Fault Backup: Buchholz Gas (Alarm) / Surge (Trip) + PRV + MOG</div>
+          </div>`;
+
+        // GTP Summary Grid
+        const gtpItems = [
+          ['Rating', fmtRating(p.S_kva)],
+          ['Voltage Ratio', `${p.Vhv_kv} / ${p.Vlv_kv} kV`],
+          ['Vector Group', p.vec],
+          ['Frequency', `${p.f} Hz`],
+          ['Conductor', isAl ? 'Aluminium (EC)' : 'Electrolytic Copper'],
+          ['Cooling', `${p.cooling} (${r.totalFins} fins)`],
+          ['Volts / Turn (Et)', `${r.Et.toFixed(2)} V`],
+          ['Turns (HV / LV)', `${r.Nhv} / ${r.Nlv}`],
+          ['Core Dia / Net Ac', `${(r.dCore * 1000).toFixed(0)} mm / ${(r.Ac * 1e4).toFixed(0)} cm²`],
+          ['Core Flux (Bm)', `${p.Bm.toFixed(2)} T`],
+          ['Impedance (%Z)', `${r.pctZ.toFixed(2)}% (X/R ${r.xrRatio.toFixed(1)})`],
+          ['No-Load Loss (P0)', fmtPower(r.P0_kw)],
+          ['Load Loss (Pk 75°C)', fmtPower(r.Pk_kw)],
+          ['Max Efficiency', `${r.maxEff10.toFixed(2)}% @ ${(r.xOpt * 100).toFixed(0)}%`],
+          ['HV / LV R (75°C)', `${r.Rhv.toFixed(3)} Ω / ${r.Rlv.toFixed(4)} Ω`],
+          ['BIL / AC Test', `${r.vBil} kV / ${r.vAcTestRms} kV`],
+          ['Oil Volume / Weight', `${r.oilVol_L.toFixed(0)} L / ${(r.W_total / 1000).toFixed(2)} t`],
+          ['Top-Oil / Wdg Rise', `${r.dThetaOil.toFixed(1)}°C / ${r.dThetaWind.toFixed(1)}°C`]
+        ];
+        document.getElementById('outGtpTable').innerHTML = gtpItems.map(([k, v]) => `
+          <div class="subcard px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-slate-400">${k}</span>
+            <span class="text-slate-100 font-semibold text-right">${v}</span>
+          </div>`).join('');
+      }
+
+      function optimizeForStandard() {
+        const p = readInputs();
+        const stdRow = p.Vhv_kv <= 12.5 ? STD_11KV_LOSSES.find(row => Math.abs(row.kva - p.S_kva) < 0.5) : null;
+        const hint = document.getElementById('optStatusHint');
+        if (!stdRow) {
+          hint.textContent = 'Auto-Optimizer requires an 11 kV class preferred Table 3/6 rating (16–2500 kVA).';
+          hint.className = 'text-[10px] text-amber-300 block mt-0.5';
+          return;
+        }
+        const [lim50, lim100] = stdRow.levels[p.eeLevel];
+        const isAl = p.conductor === 'Al';
+        const rho75 = isAl ? 0.0345 : 0.021;
+        const rhoCond = isAl ? 2703 : 8890;
+        const mu0 = 4 * Math.PI * 1e-7;
+        const S_va = p.S_kva * 1000;
+        const hvDelta = p.vec.startsWith('D');
+        const lvDelta = p.vec.includes('d');
+        const Vhv_ph = hvDelta ? p.Vhv_kv * 1000 : (p.Vhv_kv * 1000) / Math.sqrt(3);
+        const Vlv_ph = lvDelta ? p.Vlv_kv * 1000 : (p.Vlv_kv * 1000) / Math.sqrt(3);
+        const Ihv_ph = hvDelta ? S_va / (3 * Vhv_ph) : S_va / (Math.sqrt(3) * p.Vhv_kv * 1000);
+        const Ilv_ph = lvDelta ? S_va / (3 * Vlv_ph) : S_va / (Math.sqrt(3) * p.Vlv_kv * 1000);
+
+        let best = null;
+        const jMin = isAl ? 1.0 : 1.6, jMax = isAl ? 2.2 : 3.4;
+        for (let K = 0.36; K <= 0.68; K += 0.03) {
+          for (let Bm = 1.40; Bm <= 1.70; Bm += 0.04) {
+            for (let J = jMin; J <= jMax; J += 0.15) {
+              for (let dOil = 6; dOil <= 28; dOil += 2) {
+                const Nlv = Math.max(4, Math.round(Vlv_ph / (K * Math.sqrt(p.S_kva))));
+                const Et = Vlv_ph / Nlv;
+                const Nhv = Math.max(8, Math.round(Nlv * (Vhv_ph / Vlv_ph)));
+                const phiM = Et / (4.44 * p.f);
+                const Ac = phiM / Bm;
+                const dCore = Math.sqrt((4 * (Ac / p.ks)) / (Math.PI * p.kc));
+                const Aw = p.S_kva / (3.33 * p.f * Bm * (J * 1e6) * p.Kw * Ac * 1e-3);
+                const Ww = Math.sqrt(Aw / p.hwWw);
+                const Hw = Ww * p.hwWw;
+                const W_frame = 2 * (dCore + Ww) + dCore;
+                const W_core = (3 * Ac * Hw + 2 * Ac * 1.05 * W_frame) * 7650;
+                const wSp = p.wSp165 * Math.pow(Bm / 1.65, 2.1) * Math.pow(p.f / 50, 1.3);
+                const P0_kw = (W_core * wSp * p.kb) / 1000;
+
+                const aHv = Ihv_ph / J, aLv = Ilv_ph / J;
+                const dDuct = (dOil + p.dPb_mm) / 1000;
+                const rLvIn = dCore / 2 + Math.max(0.006, 0.006 + 0.00035 * p.Vlv_kv);
+                const tLv = Math.max(0.006, (Nlv * aLv * 1e-6) / (0.50 * Hw * 0.88));
+                const rHvIn = rLvIn + tLv + dDuct;
+                const tHv = Math.max(0.008, (Nhv * aHv * 1e-6) / (0.44 * Hw * 0.88));
+                const lmtLv = Math.PI * 2 * (rLvIn + tLv / 2);
+                const lmtHv = Math.PI * 2 * (rHvIn + tHv / 2);
+                const lmtDuct = Math.PI * 2 * (rLvIn + tLv + dDuct / 2);
+                const Pcu_dc = (3 * (Ilv_ph * Ilv_ph * (rho75 * Nlv * lmtLv / aLv) + Ihv_ph * Ihv_ph * (rho75 * Nhv * lmtHv / aHv))) / 1000;
+                const Pk_kw = Pcu_dc * (1 + p.strayPct / 100);
+                const W_cu = 3 * rhoCond * (Nlv * lmtLv * aLv * 1e-6 + Nhv * lmtHv * aHv * 1e-6);
+
+                const p50 = (P0_kw + 0.25 * Pk_kw) * 1000;
+                const p100 = (P0_kw + Pk_kw) * 1000;
+                if (p50 > lim50 || p100 > lim100) continue;
+
+                const dEff = dDuct + (tLv + tHv) / 3;
+                const pctX = ((2 * Math.PI * p.f * mu0 * (Nhv * Ihv_ph) * lmtDuct * dEff * p.kRog) / (Et * Hw * 0.90)) * 100;
+                const pctR = (Pk_kw / p.S_kva) * 100;
+                const pctZ = Math.hypot(pctR, pctX);
+                if (Math.abs(pctZ - stdRow.z) / stdRow.z > 0.10) continue;
+
+                const cost = W_core * p.rateCrgo + W_cu * p.rateCond;
+                if (!best || cost < best.cost) {
+                  best = { K, Bm, J, dOil, cost, p50, p100, pctZ };
+                }
+              }
+            }
+          }
+        }
+
+        if (best) {
+          document.getElementById('inK').value = best.K.toFixed(2);
+          document.getElementById('inBm').value = best.Bm.toFixed(2);
+          document.getElementById('inJ').value = best.J.toFixed(2);
+          document.getElementById('inDoil').value = Math.round(best.dOil);
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          computeDesign();
+          hint.textContent = `Optimized Level ${p.eeLevel}: ${best.p50.toFixed(0)}/${best.p100.toFixed(0)} W, %Z=${best.pctZ.toFixed(2)}% (K=${best.K.toFixed(2)}, Bm=${best.Bm.toFixed(2)}, J=${best.J.toFixed(2)}).`;
+          hint.className = 'text-[10px] text-emerald-300 block mt-0.5';
+        } else {
+          hint.textContent = `No Feasible ${p.conductor} match found for Level ${p.eeLevel} — try Hi-B CRGO (0.88 W/kg) or Copper.`;
+          hint.className = 'text-[10px] text-rose-300 block mt-0.5';
+        }
+      }
+
+      function exportGtpCsv() {
+        const d = window.__lastDesign;
+        if (!d) return;
+        const rows = [
+          ['Parameter', 'Value'],
+          ['Rating', fmtRating(d.p.S_kva)],
+          ['HV / LV Voltage (kV)', `${d.p.Vhv_kv} / ${d.p.Vlv_kv}`],
+          ['Vector Group', d.p.vec],
+          ['Conductor', d.p.conductor === 'Al' ? 'Aluminium' : 'Copper'],
+          ['Volts per Turn (V)', d.Et.toFixed(2)],
+          ['HV / LV Turns', `${d.Nhv} / ${d.Nlv}`],
+          ['Core Diameter (mm)', (d.dCore * 1000).toFixed(0)],
+          ['Core Flux Density Bm (T)', d.p.Bm.toFixed(2)],
+          ['No-Load Loss P0 (kW)', d.P0_kw.toFixed(3)],
+          ['Load Loss Pk 75C (kW)', d.Pk_kw.toFixed(3)],
+          ['Impedance %Z', d.pctZ.toFixed(2)],
+          ['X/R Ratio', d.xrRatio.toFixed(2)],
+          ['Max Efficiency (%)', d.maxEff10.toFixed(2)],
+          ['Core Weight (kg)', d.W_core.toFixed(0)],
+          ['Winding Weight (kg)', d.W_cu.toFixed(0)],
+          ['Oil Volume (L)', d.oilVol_L.toFixed(0)],
+          ['Total Weight (kg)', d.W_total.toFixed(0)],
+          ['Top-Oil / Winding Rise (C)', `${d.dThetaOil.toFixed(1)} / ${d.dThetaWind.toFixed(1)}`]
+        ];
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `GTP_${d.p.S_kva}kVA_${d.p.Vhv_kv}_${d.p.Vlv_kv}kV.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function crgoH(b) {
+        // Approximate CRGO grain-oriented steel H(B) in A/m
+        if (b <= 1.55) return 38 * Math.pow(b / 1.55, 1.5);
+        return 38 + 260 * Math.pow((b - 1.55) / 0.35, 3.2);
+      }
+
+      function renderBhAndDerate(p, r) {
+        const bOver = p.Bm * 1.10;
+        const margin = 1.90 - bOver;
+        const badge = document.getElementById('bhMarginBadge');
+        badge.textContent = margin >= 0.03 ? `Margin: +${margin.toFixed(2)} T below knee` : `Overexcited (${bOver.toFixed(2)} T)`;
+        badge.className = margin >= 0.03 ? 'mono text-[10.5px] text-emerald-300' : 'mono text-[10.5px] text-rose-400 font-bold';
+        document.getElementById('outBhNote').textContent = `Rated: ${p.Bm.toFixed(2)} T (H≈${crgoH(p.Bm).toFixed(0)} A/m) • +10% OV: ${bOver.toFixed(2)} T (H≈${crgoH(bOver).toFixed(0)} A/m) • CRGO Knee: 1.90 T`;
+
+        if (chartBh) {
+          const curve = [];
+          for (let h = 0; h <= 600; h += 15) {
+            // Invert approx B(H) monotonically for display
+            let lo = 0, hi = 2.08;
+            for (let i = 0; i < 18; i++) {
+              const mid = (lo + hi) / 2;
+              if (crgoH(mid) < h) lo = mid; else hi = mid;
+            }
+            curve.push({ x: h, y: Number(((lo + hi) / 2).toFixed(3)) });
+          }
+          chartBh.data.datasets[0].data = curve;
+          chartBh.data.datasets[1].data = [{ x: Math.min(595, crgoH(p.Bm)), y: p.Bm }];
+          chartBh.data.datasets[2].data = [{ x: Math.min(595, crgoH(bOver)), y: Math.min(2.12, bOver) }];
+          chartBh.data.datasets[3].data = [{ x: Math.min(595, crgoH(1.90)), y: 1.90 }];
+          chartBh.update('none');
+        }
+
+        // Ambient Overload & K-Factor Harmonic Derating
+        const ambDerate = parseFloat(document.getElementById('inDerateAmb').value) || 45;
+        const kFac = parseFloat(document.getElementById('inKFactor').value) || 1;
+        // Effective eddy share ~ 0.65 of strayPct
+        const pecPu = Math.max(0.03, (p.strayPct / 100) * 0.65);
+        const kDerateFactor = Math.sqrt((1 + pecPu) / (1 + kFac * pecPu));
+        // Ambient derating (~1% capacity loss per °C above 40°C base, +0.6% boost below 40°C)
+        const ambFactor = ambDerate >= 40 ? Math.max(0.65, 1 - 0.011 * (ambDerate - 40)) : Math.min(1.12, 1 + 0.006 * (40 - ambDerate));
+        const safeLoadPct = Math.min(115, kDerateFactor * ambFactor * 100);
+        const safeKva = p.S_kva * (safeLoadPct / 100);
+
+        document.getElementById('outDerateCalc').innerHTML = `
+          <div>Ambient Factor (${ambDerate}&deg;C vs. 40&deg;C base): <span class="text-sky-300 font-semibold">${(ambFactor * 100).toFixed(1)}%</span></div>
+          <div>Harmonic K-Factor (K=${kFac}, P<sub>EC-R</sub>=${(pecPu * 100).toFixed(1)}%): <span class="text-amber-300 font-semibold">${(kDerateFactor * 100).toFixed(1)}%</span></div>
+          <div class="pt-1 border-t border-slate-800">Recommended Continuous Load: <strong class="${safeLoadPct < 85 ? 'text-rose-400' : 'text-emerald-300'}">${safeLoadPct.toFixed(1)}% (${fmtRating(safeKva)})</strong></div>
+          <div class="text-[10.5px] text-slate-400">Est. Extra Eddy Heating Multiplier at K=${kFac}: <span class="text-slate-200">${kFac.toFixed(0)}&times;</span> (watch WTI hot-spot &le;98&deg;C).</div>`;
+      }
+
+      const SNAP_KEY = 'tx_studio_snapshots_v1';
+      function loadSnaps() {
+        try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); } catch { return []; }
+      }
+      function saveSnaps(arr) {
+        try { localStorage.setItem(SNAP_KEY, JSON.stringify(arr.slice(0, 4))); } catch {}
+      }
+      function renderSnapshots() {
+        const box = document.getElementById('outSnapTable');
+        const snaps = loadSnaps();
+        if (!snaps.length) {
+          box.innerHTML = '<div class="p-3 text-slate-400 text-xs">No saved snapshots yet. Click <strong class="text-emerald-300">Save Snapshot</strong> to pin your current design for side-by-side comparison.</div>';
+          return;
+        }
+        box.innerHTML = `<table class="w-full text-left border-collapse text-[11px] mono">
+          <thead class="bg-slate-900 text-slate-300">
+            <tr>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">Label</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">Rating</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">Cond</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">Bm / J</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">%Z</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">P0 / Pk</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">50% / 100%</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">Wt (kg)</th>
+              <th class="px-2.5 py-1.5 border-b border-slate-800">25-Yr TCO</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70 text-slate-300">
+            ${snaps.map(s => `<tr class="hover:bg-slate-900/50">
+              <td class="px-2.5 py-1.5 text-sky-300 font-semibold">${s.label}</td>
+              <td class="px-2.5 py-1.5">${s.rating}</td>
+              <td class="px-2.5 py-1.5">${s.cond}</td>
+              <td class="px-2.5 py-1.5">${s.bm} T / ${s.j}</td>
+              <td class="px-2.5 py-1.5 text-amber-300">${s.z}%</td>
+              <td class="px-2.5 py-1.5">${s.p0} / ${s.pk}</td>
+              <td class="px-2.5 py-1.5">${s.t50} / ${s.t100} W</td>
+              <td class="px-2.5 py-1.5">${s.wt}</td>
+              <td class="px-2.5 py-1.5 text-emerald-300 font-semibold">${s.tco}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+      }
+
+      function addSnapshot() {
+        const d = window.__lastDesign;
+        if (!d) return;
+        const p = d.p;
+        const lblInput = document.getElementById('inSnapLabel').value.trim();
+        const label = lblInput || `${fmtRating(p.S_kva)} ${p.conductor}`;
+        const cMat = d.W_core * p.rateCrgo + d.W_cu * p.rateCond + d.oilVol_L * p.rateOil + d.W_tankSteel * p.rateTank;
+        const tco = cMat + d.P0_kw * p.capA + d.Pk_kw * p.capB;
+        const snaps = loadSnaps();
+        snaps.unshift({
+          label,
+          rating: fmtRating(p.S_kva),
+          cond: p.conductor,
+          bm: p.Bm.toFixed(2),
+          j: p.J.toFixed(1),
+          z: d.pctZ.toFixed(2),
+          p0: fmtPower(d.P0_kw),
+          pk: fmtPower(d.Pk_kw),
+          t50: Math.round((d.P0_kw + 0.25 * d.Pk_kw) * 1000),
+          t100: Math.round((d.P0_kw + d.Pk_kw) * 1000),
+          wt: Math.round(d.W_total),
+          tco: fmtInr(tco)
+        });
+        saveSnaps(snaps);
+        document.getElementById('inSnapLabel').value = '';
+        renderSnapshots();
+      }
+
+      function sendDesignTo3D() {
+        const d = window.__lastDesign;
+        if (!d) return;
+        const payload = {
+          type: 'LOAD_DESIGN_INTO_VISUALIZER',
+          design: {
+            ratingLabel: fmtRating(d.p.S_kva),
+            S_kva: d.p.S_kva,
+            Vhv_kv: d.p.Vhv_kv,
+            Vlv_kv: d.p.Vlv_kv,
+            vec: d.p.vec,
+            f: d.p.f,
+            Et: d.Et,
+            Bm: d.p.Bm,
+            pctZ: d.pctZ,
+            xrRatio: d.xrRatio,
+            P0_kw: d.P0_kw,
+            Pk_kw: d.Pk_kw,
+            Ihv_line: d.Ihv_line,
+            Ilv_line: d.Ilv_line,
+            dOil_mm: d.p.dOil_mm,
+            dPb_mm: d.p.dPb_mm,
+            conductor: d.p.conductor
+          }
+        };
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, new URL(document.referrer).origin);
+        } else {
+          const btn = document.getElementById('btnSendTo3D'); if (btn) { btn.textContent = 'Open in Suite to sync'; setTimeout(() => { btn.textContent = 'Visualize in 3D →'; }, 2400); }
+        }
+      }
+
+      // ============================================================
+      // 5. GLOSSARY RENDERING & FILTERING
+      // ============================================================
+      function renderGlossary(query) {
+        const q = (query || '').trim().toLowerCase();
+        const items = GLOSSARY.filter(g =>
+          !q || g.sym.toLowerCase().includes(q) || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.formula.toLowerCase().includes(q)
+        );
+        document.getElementById('glossaryGrid').innerHTML = items.map(g => `
+          <div class="subcard p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-sky-300 text-sm">${g.name}</span>
+              <span class="mono text-[11px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-200 font-semibold">${g.sym}</span>
+            </div>
+            <div class="formula-box text-cyan-200">${g.formula}</div>
+            <div class="text-[11px] text-emerald-300 mono">Typical: ${g.range}</div>
+            <p class="text-[11.5px] text-slate-300 leading-relaxed">${g.desc}</p>
+          </div>`).join('') || '<div class="text-slate-400 col-span-full py-4 text-center">No matching parameters found.</div>';
+      }
+
+      // ============================================================
+      // 6. EVENT WIRING
+      // ============================================================
+      function applyPreset(key) {
+        const pr = PRESETS[key];
+        if (!pr) return;
+        document.getElementById('inS').value = pr.S;
+        document.getElementById('inSUnit').value = pr.SUnit || 'MVA';
+        document.getElementById('inF').value = pr.f;
+        document.getElementById('inVhv').value = pr.Vhv;
+        document.getElementById('inVlv').value = pr.Vlv;
+        document.getElementById('inVec').value = pr.vec;
+        document.getElementById('inTapMode').value = pr.tapMode || 'oltc';
+        document.getElementById('inTapCount').value = pr.tapCount || 17;
+        document.getElementById('inTapStep').value = pr.tapStep || 1.25;
+        document.getElementById('inTapNom').value = pr.tapNom || 5;
+        document.getElementById('inK').value = pr.K;
+        document.getElementById('inBm').value = pr.Bm;
+        document.getElementById('inCrgo').value = pr.crgo;
+        document.getElementById('inKs').value = pr.ks;
+        document.getElementById('inKc').value = pr.kc;
+        document.getElementById('inKb').value = pr.kb;
+        document.getElementById('inHwWw').value = pr.hwWw;
+        document.getElementById('inJ').value = pr.J;
+        document.getElementById('inKw').value = pr.Kw;
+        document.getElementById('inDoil').value = pr.dOil;
+        document.getElementById('inDpb').value = pr.dPb;
+        document.getElementById('inKrog').value = pr.kRog;
+        document.getElementById('inStray').value = pr.stray;
+        document.getElementById('inCooling').value = pr.cooling;
+        document.getElementById('inAmb').value = pr.amb;
+
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === key);
+        });
+        computeDesign();
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.addEventListener('click', () => applyPreset(b.dataset.preset));
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const target = b.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === target));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
+          if (target === 'losses' && chartEff && chartLoss) {
+            chartEff.resize();
+            chartLoss.resize();
+          }
+          if (target === 'thermal' && chartBh) {
+            chartBh.resize();
+          }
+        });
+      });
+
+      const inputIds = ['inS', 'inSUnit', 'inF', 'inVhv', 'inVlv', 'inVec', 'inTapMode', 'inTapCount', 'inTapStep', 'inTapNom', 'inEeLevel', 'inConductor', 'inK', 'inBm', 'inCrgo', 'inKs', 'inKc', 'inKb', 'inHwWw', 'inJ', 'inKw', 'inDoil', 'inDpb', 'inKrog', 'inStray', 'inCooling', 'inAmb', 'rateCrgo', 'rateCond', 'rateOil', 'rateTank', 'capA', 'capB'];
+      inputIds.forEach(id => {
+        const el = document.getElementById(id);
+        const onEdit = () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          computeDesign();
+        };
+        el.addEventListener('input', onEdit);
+        el.addEventListener('change', onEdit);
+      });
+      document.getElementById('slideJ').addEventListener('input', (e) => {
+        document.getElementById('inJ').value = e.target.value;
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        computeDesign();
+      });
+      document.getElementById('slideBm').addEventListener('input', (e) => {
+        document.getElementById('inBm').value = e.target.value;
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        computeDesign();
+      });
+      document.getElementById('btnAutoTune').addEventListener('click', autoTuneForRating);
+      document.getElementById('btnOptimizeStd').addEventListener('click', optimizeForStandard);
+      document.getElementById('btnExportCsv').addEventListener('click', exportGtpCsv);
+      document.getElementById('btnPrintGtp').addEventListener('click', () => window.print());
+      document.getElementById('btnSendTo3D').addEventListener('click', sendDesignTo3D);
+      document.getElementById('btnSaveSnap').addEventListener('click', addSnapshot);
+      document.getElementById('btnClearSnaps').addEventListener('click', () => { saveSnaps([]); renderSnapshots(); });
+      document.getElementById('inDerateAmb').addEventListener('input', computeDesign);
+      document.getElementById('inKFactor').addEventListener('change', computeDesign);
+      renderSnapshots();
+      document.getElementById('inConductor').addEventListener('change', (e) => {
+        if (e.target.value === 'Al') {
+          if (parseFloat(document.getElementById('inJ').value) > 2.1) document.getElementById('inJ').value = '1.6';
+          document.getElementById('rateCond').value = '310';
+        } else {
+          if (parseFloat(document.getElementById('inJ').value) < 2.1) document.getElementById('inJ').value = '2.9';
+          document.getElementById('rateCond').value = '920';
+        }
+        computeDesign();
+      });
+
+      document.getElementById('inGlossarySearch').addEventListener('input', (e) => renderGlossary(e.target.value));
+
+      // Initialize
+      initCharts();
+      renderGlossary('');
+      applyPreset('10');
+    })();
+  </script>
+</body>
+</html>
