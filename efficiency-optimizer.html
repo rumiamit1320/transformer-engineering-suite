@@ -137,6 +137,13 @@ th:first-child,td:first-child{text-align:left}th{color:#9fb2ca;font-weight:600}
  $('profileFlat').addEventListener('click',()=>{setPreset('flat');calculate()});$('profileDist').addEventListener('click',()=>{setPreset('distribution');calculate()});$('profilePower').addEventListener('click',()=>{setPreset('power');calculate()});
  $('loadDist').addEventListener('click',()=>{Object.assign(profile,presets.distribution);Object.entries({...defaults,rating:630,p0:.72,pk:6.5,purchase:1800000}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
  $('loadPower').addEventListener('click',()=>{Object.assign(profile,presets.power);Object.entries({...defaults,class:'power',rating:10000,p0:8,pk:65,aux:0.8,purchase:18000000,tariff:7.5}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
+ const optTabs=[...document.querySelectorAll('[data-opt-tab]')];
+ function showOptTab(name){
+  optTabs.forEach(b=>b.classList.toggle('active',b.dataset.optTab===name));
+  document.querySelectorAll('.opt-panel').forEach(p=>p.classList.toggle('hidden',p.id!=='opt-panel-'+name));
+  if(name==='results') calculate();
+ }
+ optTabs.forEach(b=>b.addEventListener('click',()=>showOptTab(b.dataset.optTab)));
  renderProfile();calculate();
  window.addEventListener('message',event=>{
   if(event.source!==window.parent || event.data?.type!=='APPLY_DESIGN_INPUTS' || !event.data.design) return;
