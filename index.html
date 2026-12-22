@@ -39,6 +39,7 @@
       color: #bae6fd;
       font-weight: 600;
     }
+    .nav-pill.active-opt { background: rgba(14,165,233,.2); border-color: rgba(56,189,248,.65); color:#bae6fd; font-weight:600; }
     .nav-pill.active-des {
       background: rgba(16, 185, 129, 0.2);
       border-color: rgba(52, 211, 153, 0.65);
@@ -49,7 +50,7 @@
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col">
 
-  <!-- ==================== LANDING PAGE (TWO OPTIONS) ==================== -->
+  <!-- ==================== LANDING PAGE (THREE WORKSPACES) ==================== -->
   <div id="landingView" class="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 py-8 sm:py-12">
     <div class="w-full max-w-5xl space-y-8">
       <!-- Title Header -->
@@ -67,7 +68,7 @@
       </div>
 
       <!-- Two Primary Option Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <!-- Option 1: 3D Physics & Fault Visualizer -->
         <button type="button" data-launch="visualizer" class="portal-card portal-vis text-left rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 cursor-pointer focus:outline-none">
           <div class="space-y-4">
@@ -129,6 +130,16 @@
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </div>
         </button>
+
+        <button type="button" data-launch="optimizer" class="portal-card text-left rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 cursor-pointer focus:outline-none hover:border-cyan-500/60">
+          <div class="space-y-4"><div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-2xl">↗</div>
+            <span class="mono text-[11px] px-2.5 py-1 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">Option 3 • Efficiency</span></div>
+            <div><h2 class="text-xl sm:text-2xl font-bold text-slate-100">Energy Efficiency &amp; Lifecycle Optimizer</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">Evaluate distribution and power transformer losses, load profiles, operating efficiency, annual energy cost and lifecycle economics.</p></div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] mono text-cyan-200/90"><span class="px-2 py-0.5 rounded bg-slate-950/70 border border-slate-800">P₀ / Pₖ</span><span class="px-2 py-0.5 rounded bg-slate-950/70 border border-slate-800">24-hour profile</span><span class="px-2 py-0.5 rounded bg-slate-950/70 border border-slate-800">Efficiency</span><span class="px-2 py-0.5 rounded bg-slate-950/70 border border-slate-800">Lifecycle cost</span></div>
+          </div><div class="flex items-center justify-between pt-3 border-t border-slate-800/80 text-sm font-semibold text-cyan-300"><span>Open Efficiency Optimizer</span><span aria-hidden="true">→</span></div>
+        </button>
       </div>
     </div>
   </div>
@@ -153,6 +164,7 @@
         <button id="navDesBtn" type="button" data-launch="designer" class="nav-pill px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition">
           Design Studio
         </button>
+        <button id="navOptBtn" type="button" data-launch="optimizer" class="nav-pill px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition">Efficiency Optimizer</button>
       </div>
     </div>
 
@@ -165,6 +177,7 @@
       <div class="flex-1 relative min-h-0">
         <iframe id="frameVisualizer" title="3D Physics & Fault Visualizer" class="w-full h-full border-0 hidden"></iframe>
         <iframe id="frameDesigner" title="Power Transformer Design Studio" class="w-full h-full border-0 hidden"></iframe>
+        <iframe id="frameOptimizer" title="Energy Efficiency and Lifecycle Optimizer" class="w-full h-full border-0 hidden"></iframe>
       </div>
     </div>
   </div>
@@ -175,14 +188,17 @@
       const shell = document.getElementById('workspaceShell');
       const fVis = document.getElementById('frameVisualizer');
       const fDes = document.getElementById('frameDesigner');
+      const fOpt = document.getElementById('frameOptimizer');
       const navVis = document.getElementById('navVisBtn');
       const navDes = document.getElementById('navDesBtn');
+      const navOpt = document.getElementById('navOptBtn');
 
       let visLoaded = false;
       let visReady = false;
       let desLoaded = false;
       let visLoading = false;
       let desLoading = false;
+      let optLoaded = false;
       let pendingDesign = null;
 
       function buildDesignerDocument(designerDoc) {
@@ -248,11 +264,13 @@
 
       function openApp(app) {
         landing.classList.add('hidden'); shell.classList.remove('hidden');
+        fVis.classList.add('hidden'); fDes.classList.add('hidden'); fOpt.classList.add('hidden');
+        navVis.classList.remove('active-vis'); navDes.classList.remove('active-des'); navOpt.classList.remove('active-opt');
         if (app === 'visualizer') {
-          ensureVisualizerLoaded();
-          fVis.classList.remove('hidden'); fDes.classList.add('hidden');
-          navVis.classList.add('active-vis'); navDes.classList.remove('active-des');
-          deliverPendingDesign();
+          ensureVisualizerLoaded(); fVis.classList.remove('hidden'); navVis.classList.add('active-vis'); deliverPendingDesign();
+        } else if (app === 'optimizer') {
+          if (!optLoaded) { fOpt.src = './efficiency-optimizer.html'; optLoaded = true; }
+          fOpt.classList.remove('hidden'); navOpt.classList.add('active-opt');
         } else {
           if (!desLoaded && !desLoading) {
             desLoading = true;
@@ -266,8 +284,7 @@
               document.getElementById('syncStatus').textContent = `Design Studio failed to load: ${error.message}`;
             });
           }
-          fDes.classList.remove('hidden'); fVis.classList.add('hidden');
-          navDes.classList.add('active-des'); navVis.classList.remove('active-vis');
+          fDes.classList.remove('hidden'); navDes.classList.add('active-des');
         }
       }
 
@@ -276,6 +293,7 @@
         landing.classList.remove('hidden');
         navVis.classList.remove('active-vis');
         navDes.classList.remove('active-des');
+        navOpt.classList.remove('active-opt');
       }
 
       document.querySelectorAll('[data-launch]').forEach(btn => {
