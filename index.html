@@ -193,7 +193,10 @@
         return DESIGNER_DOC
           .replace('function renderSnapshots() {', snapshotEscaper)
           .replace('${s.label}', '${escapeHtml(s.label)}')
-          .replace('id=\"outDesignAlerts\"', 'id=\"outDesignAlerts\" role=\"status\" aria-live=\"polite\"');
+          .replace('id=\"outDesignAlerts\"', 'id=\"outDesignAlerts\" role=\"status\" aria-live=\"polite\"')
+          .replace('IS 2026 Checks: OK', 'Indicative checks')
+          .replace('IS 2026 Checks: ALL PASS', 'Indicative checks: review required')
+          .replace('All IS 2026 / IEC 60076 checks passed:', 'Indicative checks within configured limits — verify against project requirements:');
       }
 
       function deliverPendingDesign() {
