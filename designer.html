@@ -1906,7 +1906,15 @@
 
       function sendDesignTo3D() {
         const d = window.__lastDesign;
-        if (!d) return;
+        const btn = document.getElementById('btnSendTo3D');
+        if (!d) {
+          if (btn) {
+            const original = btn.textContent;
+            btn.textContent = 'Calculate design first';
+            setTimeout(() => { btn.textContent = original; }, 2400);
+          }
+          return;
+        }
         const payload = {
           type: 'LOAD_DESIGN_INTO_VISUALIZER',
           design: {
@@ -1930,9 +1938,13 @@
           }
         };
         if (window.parent && window.parent !== window) {
-          window.parent.postMessage(payload, new URL(document.referrer).origin);
-        } else {
-          const btn = document.getElementById('btnSendTo3D'); if (btn) { btn.textContent = 'Open in Suite to sync'; setTimeout(() => { btn.textContent = 'Visualize in 3D →'; }, 2400); }
+          // srcdoc iframes inherit the suite origin; document.referrer may be empty.
+          // Use the known same-origin target instead of parsing the referrer as a URL.
+          window.parent.postMessage(payload, window.location.origin);
+        } else if (btn) {
+          const original = btn.textContent;
+          btn.textContent = 'Open in Suite to sync';
+          setTimeout(() => { btn.textContent = original; }, 2400);
         }
       }
 
