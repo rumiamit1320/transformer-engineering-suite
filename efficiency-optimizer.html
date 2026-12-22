@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Efficiency & Lifecycle Optimizer</title>
+<link rel="stylesheet" href="./assets/tailwind.min.css"><link rel="stylesheet" href="./assets/fonts.css">
+<style>
+:root{color-scheme:dark}body{font-family:Inter,system-ui,sans-serif;background:#07101f;color:#e5edf8}.mono{font-family:"JetBrains Mono",monospace}
+.panel{background:rgba(15,23,42,.86);border:1px solid #26364d;border-radius:14px}.field{width:100%;background:#071426;border:1px solid #34465f;border-radius:8px;padding:9px;color:#e5edf8;font:inherit}.field:focus{outline:2px solid #38bdf8;outline-offset:1px}.muted{color:#91a4bd}.metric{font-variant-numeric:tabular-nums}.btn{border-radius:9px;padding:10px 15px;font-weight:600}.btn-primary{background:#0e7490;color:white}.btn-secondary{border:1px solid #3b4b62;background:#132239}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 10px;border-bottom:1px solid #26364d;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#9fb2ca;font-weight:600}.bar{height:8px;border-radius:8px;background:#1e334c;overflow:hidden}.bar>i{display:block;height:100%;background:#22c55e}.pill{font-size:11px;border:1px solid #36506b;border-radius:999px;padding:3px 8px;color:#a9c5df}
+</style>
+</head>
+<body class="min-h-screen">
+<header class="border-b border-slate-800 bg-slate-950/90 px-4 py-4 sm:px-7">
+ <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3">
+  <div><div class="text-xs tracking-widest uppercase text-cyan-300 mono">Transformer Engineering Suite / Workspace 03</div><h1 class="text-xl sm:text-2xl font-bold mt-1">Energy Efficiency & Lifecycle Optimizer</h1><p class="text-xs muted mt-1">Distribution and power transformer loss evaluation, load-profile analysis and economic comparison</p></div>
+  <span class="pill">Engineering screening tool · SI units</span>
+ </div>
+</header>
+<main class="mx-auto max-w-7xl p-4 sm:p-7 space-y-5">
+ <div class="panel p-4 sm:p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">1. Transformer and operating assumptions</h2><p class="text-xs muted mt-1">Enter guaranteed or measured losses where available. Defaults are illustrative, not standard limits.</p></div><div class="flex gap-2"><button id="loadDist" class="btn btn-secondary text-xs">Distribution preset</button><button id="loadPower" class="btn btn-secondary text-xs">Power preset</button></div></div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+   <label class="text-xs muted">Transformer class<select id="class" class="field mt-1"><option value="distribution">Distribution transformer</option><option value="power">Power transformer</option></select></label>
+   <label class="text-xs muted">Rated power (kVA)<input id="rating" class="field mt-1" type="number" min="1" step="1" value="630"></label>
+   <label class="text-xs muted">No-load loss P₀ (kW)<input id="p0" class="field mt-1" type="number" min="0" step="0.01" value="0.72"></label>
+   <label class="text-xs muted">Rated load loss Pₖ (kW)<input id="pk" class="field mt-1" type="number" min="0" step="0.01" value="6.5"></label>
+   <label class="text-xs muted">Rated power factor<input id="pf" class="field mt-1" type="number" min="0.1" max="1" step="0.01" value="0.9"></label>
+   <label class="text-xs muted">Auxiliary power at rated cooling (kW)<input id="aux" class="field mt-1" type="number" min="0" step="0.01" value="0.03"></label>
+   <label class="text-xs muted">Energy tariff (₹/kWh)<input id="tariff" class="field mt-1" type="number" min="0" step="0.01" value="8"></label>
+   <label class="text-xs muted">Annual operating hours<input id="hours" class="field mt-1" type="number" min="1" max="8760" step="1" value="8760"></label>
+  </div>
+ </div>
+ <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <section class="panel p-4 sm:p-5">
+   <h2 class="font-semibold">2. Load profile</h2><p class="text-xs muted mt-1">24 hourly average load fractions. The profile repeats for the specified operating hours.</p>
+   <div class="flex flex-wrap gap-2 mt-3"><button id="profileFlat" class="btn btn-secondary text-xs">Flat 50%</button><button id="profileDist" class="btn btn-secondary text-xs">Distribution daily</button><button id="profilePower" class="btn btn-secondary text-xs">Power daily</button></div>
+   <div id="profileGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3"></div>
+   <p class="text-xs muted mt-3">Enter load as % of rated kVA. Values above 100% are permitted for overload studies but will be flagged.</p>
+  </section>
+  <section class="panel p-4 sm:p-5">
+   <h2 class="font-semibold">3. Lifecycle economics</h2><p class="text-xs muted mt-1">Present-value factors are calculated from tariff escalation and discount assumptions.</p>
+   <div class="grid grid-cols-2 gap-3 mt-4">
+    <label class="text-xs muted">Evaluation period (years)<input id="years" class="field mt-1" type="number" min="1" max="50" value="25"></label>
+    <label class="text-xs muted">Discount rate (%/year)<input id="discount" class="field mt-1" type="number" min="0" max="30" step="0.1" value="8"></label>
+    <label class="text-xs muted">Energy price escalation (%/year)<input id="escalation" class="field mt-1" type="number" min="-10" max="30" step="0.1" value="4"></label>
+    <label class="text-xs muted">Purchase price (₹)<input id="purchase" class="field mt-1" type="number" min="0" step="1000" value="1800000"></label>
+    <label class="text-xs muted">Annual maintenance (₹)<input id="maintenance" class="field mt-1" type="number" min="0" step="1000" value="12000"></label>
+    <label class="text-xs muted">Load growth (%/year)<input id="growth" class="field mt-1" type="number" min="-20" max="30" step="0.1" value="0"></label>
+   </div>
+  </section>
+ </div>
+ <div class="flex flex-wrap gap-3"><button id="calculate" class="btn btn-primary">Calculate efficiency & lifecycle cost</button><button id="reset" class="btn btn-secondary">Reset inputs</button><span id="status" class="text-xs muted self-center" role="status" aria-live="polite"></span></div>
+ <section id="results" class="space-y-5" aria-live="polite">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+   <div class="panel p-4"><div class="text-xs muted">Annual loss energy</div><div id="annualLoss" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">kWh/year</div></div>
+   <div class="panel p-4"><div class="text-xs muted">Annual loss cost</div><div id="annualCost" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">₹/year</div></div>
+   <div class="panel p-4"><div class="text-xs muted">Optimum efficiency loading</div><div id="optLoad" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">P₀ = x²Pₖ (loss-only)</div></div>
+   <div class="panel p-4"><div class="text-xs muted">Lifecycle cost (PV)</div><div id="toc" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">purchase + loss + maintenance</div></div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+   <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Efficiency at rated-load fractions</h2><div id="efficiencyTable" class="table-wrap mt-3"></div></div>
+   <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Loss composition at profile average</h2><div id="lossBars" class="space-y-4 mt-4"></div><p id="profileSummary" class="text-xs muted mt-4"></p></div>
+  </div>
+  <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Load-loss / no-load-loss sensitivity</h2><p class="text-xs muted mt-1">Illustrative trade-off: vary P₀ and Pₖ around the entered baseline. This is not a geometry optimizer and does not predict a new core or winding design.</p><div id="sensitivity" class="table-wrap mt-3"></div></div>
+ </section>
+ <div class="panel p-4 sm:p-5 border-amber-700/50"><h2 class="font-semibold text-amber-200">Engineering scope and limitations</h2><ul class="list-disc pl-5 text-xs muted space-y-1 mt-2">
+  <li>Loss model: Ptotal = P₀ + x²Pₖ + auxiliary power. Pₖ is treated as rated load loss at the entered reference condition.</li>
+  <li>Temperature correction, harmonic stray-loss correction, detailed cooling/thermal networks, impedance constraints and short-circuit mechanical design are not inferred from these inputs.</li>
+  <li>Lifecycle economics use a constant real/nominal tariff-escalation and discount model. Confirm tax, demand charges, residual value and tariff structure separately.</li>
+  <li>This tool does not certify IS 1180, IEC 60076 or utility compliance. Use guaranteed test data, material curves and validated design calculations before procurement or manufacture.</li>
+ </ul></div>
+</main>
+<script>
+(function(){
+ const $=id=>document.getElementById(id), ids=['class','rating','p0','pk','pf','aux','tariff','hours','years','discount','escalation','purchase','maintenance','growth'];
+ const defaults={class:'distribution',rating:630,p0:.72,pk:6.5,pf:.9,aux:.03,tariff:8,hours:8760,years:25,discount:8,escalation:4,purchase:1800000,maintenance:12000,growth:0};
+ let profile=Array(24).fill(50),last=null;
+ const presets={distribution:[25,22,20,19,19,22,30,40,48,52,50,48,46,45,48,55,68,78,82,75,65,55,42,32],power:[55,52,50,49,48,50,55,65,72,75,74,72,70,70,72,78,85,90,88,82,75,68,62,58]};
+ function money(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+ function num(id){return Number($(id).value)}
+ function renderProfile(){ $('profileGrid').innerHTML=profile.map((v,i)=>'<label class="text-[10px] muted">'+String(i).padStart(2,'0')+':00<input class="field mt-1 text-xs" data-hour="'+i+'" type="number" min="0" max="150" step="1" value="'+v+'"></label>').join('');}
+ function setPreset(kind){Object.assign(profile,kind==='distribution'?presets.distribution:kind==='power'?presets.power:Array(24).fill(50));renderProfile();}
+ function pvFactor(rate,escalation,years){let sum=0;for(let y=1;y<=years;y++)sum+=Math.pow((1+escalation)/(1+rate),y);return sum;}
+ function calculate(){
+  const v=Object.fromEntries(ids.map(id=>[id,$(id).value]));const n=Object.fromEntries(ids.slice(1).map(id=>[id,Number(v[id])]));
+  if(ids.slice(1).some(id=>!Number.isFinite(n[id]))||n.rating<=0||n.p0<0||n.pk<0||n.pf<=0||n.pf>1||n.aux<0||n.tariff<0||n.hours<=0||n.hours>8760||n.years<1||n.discount<=-100||n.escalation<=-100||n.purchase<0||n.maintenance<0){$('status').textContent='Check inputs: values are outside the permitted calculation range.';return;}
+  if(profile.some(x=>!Number.isFinite(x)||x<0||x>150)){$('status').textContent='Load fractions must be between 0% and 150%.';return;}
+  const avg2=profile.reduce((s,x)=>s+(x/100)**2,0)/24,avg=profile.reduce((s,x)=>s+x/100,0)/24;
+  const hours=n.hours, annualNoLoad=n.p0*hours, annualLoad=n.pk*avg2*hours, annualAux=n.aux*avg2*hours;
+  const annualKwh=annualNoLoad+annualLoad+annualAux, annualCost=annualKwh*n.tariff;
+  const opt=n.pk>0?Math.sqrt(n.p0/n.pk):null;
+  const pf=n.pf, fractions=[.25,.5,.75,1],eff=fractions.map(x=>{const out=x*n.rating*pf,loss=n.p0+x*x*n.pk+n.aux*x*x;return {x,loss,eff:out/(out+loss)*100};});
+  const factor=pvFactor(n.discount/100,n.escalation/100,n.years);
+  const maintenancePV=n.maintenance*Array.from({length:n.years},(_,i)=>Math.pow(1+n.escalation/100,i+1)/Math.pow(1+n.discount/100,i+1)).reduce((a,b)=>a+b,0);
+  let lossPV=0,energyYear=0;
+  for(let y=1;y<=n.years;y++){const growth=Math.pow(1+n.growth/100,y-1);const e=(annualNoLoad+annualLoad*growth*growth+annualAux*avg2*growth*growth)*n.tariff*Math.pow(1+n.escalation/100,y-1);lossPV+=e/Math.pow(1+n.discount/100,y);energyYear+=e;}
+  const toc=n.purchase+lossPV+maintenancePV;
+  $('annualLoss').textContent=Math.round(annualKwh).toLocaleString('en-IN');$('annualCost').textContent=money(annualCost);$('optLoad').textContent=opt===null?'N/A':(opt*100).toFixed(1)+'%';$('toc').textContent=money(toc);
+  $('efficiencyTable').innerHTML='<table><thead><tr><th>Load</th><th>Output kW</th><th>Total loss kW</th><th>Efficiency</th></tr></thead><tbody>'+eff.map(r=>'<tr><td>'+(r.x*100).toFixed(0)+'%</td><td>'+ (r.x*n.rating*pf).toFixed(2)+'</td><td>'+r.loss.toFixed(3)+'</td><td class="text-emerald-300 font-semibold">'+r.eff.toFixed(3)+'%</td></tr>').join('')+'</tbody></table>';
+  const parts=[['No-load',annualNoLoad],['Load',annualLoad],['Auxiliary',annualAux]],max=Math.max(...parts.map(x=>x[1]),1);
+  $('lossBars').innerHTML=parts.map(([label,val])=>'<div><div class="flex justify-between text-xs mb-1"><span>'+label+'</span><b class="metric">'+Math.round(val).toLocaleString('en-IN')+' kWh</b></div><div class="bar"><i style="width:'+(val/max*100).toFixed(1)+'%"></i></div></div>').join('');
+  $('profileSummary').textContent='Average load: '+(avg*100).toFixed(1)+'% · RMS-equivalent load: '+(Math.sqrt(avg2)*100).toFixed(1)+'% · Load factor: '+(avg2/Math.max(avg,1e-9)*100).toFixed(1)+'% · PV energy and maintenance factor: '+factor.toFixed(2);
+  const rows=[.8, .9, 1, 1.1, 1.2].map(mult=>{const p0=n.p0*mult,pk=n.pk*(2-mult),annual=(p0+n.pk*(2-mult)*avg2+n.aux*avg2)*hours;return {mult,p0,pk,annual,cost:annual*n.tariff};});
+  $('sensitivity').innerHTML='<table><thead><tr><th>Scenario</th><th>P₀ (kW)</th><th>Pₖ (kW)</th><th>Annual loss (kWh)</th><th>Annual cost</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i===2?'Baseline':(r.mult<1?'Lower P₀ / higher Pₖ':'Higher P₀ / lower Pₖ'))+'</td><td>'+r.p0.toFixed(3)+'</td><td>'+r.pk.toFixed(3)+'</td><td>'+Math.round(r.annual).toLocaleString('en-IN')+'</td><td>'+money(r.cost)+'</td></tr>').join('')+'</tbody></table>';
+  $('status').textContent='Calculated · '+v.class+' · '+n.rating.toLocaleString('en-IN')+' kVA';last={annualKwh,annualCost,toc,opt,avg,avg2,eff,lossPV,maintenancePV};
+ }
+ function reset(){ids.forEach(id=>$(id).value=defaults[id]);profile=Array(24).fill(50);renderProfile();$('status').textContent='Inputs reset.';calculate();}
+ $('profileGrid').addEventListener('input',e=>{const i=e.target.dataset.hour;if(i!==undefined){profile[Number(i)]=Number(e.target.value);}});
+ $('calculate').addEventListener('click',calculate);$('reset').addEventListener('click',reset);
+ $('profileFlat').addEventListener('click',()=>{setPreset('flat');calculate()});$('profileDist').addEventListener('click',()=>{setPreset('distribution');calculate()});$('profilePower').addEventListener('click',()=>{setPreset('power');calculate()});
+ $('loadDist').addEventListener('click',()=>{Object.assign(profile,presets.distribution);Object.entries({...defaults,rating:630,p0:.72,pk:6.5,purchase:1800000}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
+ $('loadPower').addEventListener('click',()=>{Object.assign(profile,presets.power);Object.entries({...defaults,class:'power',rating:10000,p0:8,pk:65,aux:0.8,purchase:18000000,tariff:7.5}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
+ renderProfile();calculate();
+})();
+</script>
+</body></html>
