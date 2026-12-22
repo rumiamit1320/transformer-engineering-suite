@@ -3004,7 +3004,7 @@
           info.innerHTML = `<strong class="text-emerald-300">Synced Custom Design:</strong> ${d.ratingLabel} • ${d.Vhv_kv}/${d.Vlv_kv} kV ${d.vec} • ${d.conductor === 'Al' ? 'Aluminium' : 'Copper'} • %Z=${d.pctZ.toFixed(2)}% • X/R=${d.xrRatio.toFixed(1)} • B<sub>m</sub>=${d.Bm.toFixed(2)} T • E<sub>t</sub>=${d.Et.toFixed(1)} V • Duct=${d.dOil_mm}+${d.dPb_mm} mm.`;
         }
         renderCard7(getCurrentMode());
-        window.parent.postMessage({ type: 'VISUALIZER_DESIGN_LOADED' }, new URL(document.referrer).origin);
+        window.parent.postMessage({ type: 'VISUALIZER_DESIGN_LOADED' }, '*');
       });
 
       setInterval(() => {
