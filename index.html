@@ -200,6 +200,8 @@
       let desLoading = false;
       let optLoaded = false;
       let pendingDesign = null;
+      let optimizerReady = false;
+      let pendingEfficiencyDesign = null;
 
       function buildDesignerDocument(designerDoc) {
         const snapshotEscaper = `function escapeHtml(value) {
@@ -220,6 +222,12 @@
           .replace('IS 2026 Checks: OK', 'Indicative checks')
           .replace('IS 2026 Checks: ALL PASS', 'Indicative checks: review required')
           .replace('All IS 2026 / IEC 60076 checks passed:', 'Indicative checks within configured limits — verify against project requirements:');
+      }
+
+      function deliverPendingEfficiencyDesign() {
+        if (!optimizerReady || !pendingEfficiencyDesign) return;
+        fOpt.contentWindow.postMessage({ type: 'APPLY_DESIGN_INPUTS', design: pendingEfficiencyDesign }, location.origin);
+        pendingEfficiencyDesign = null;
       }
 
       function deliverPendingDesign() {
@@ -256,6 +264,12 @@
         }
         if (event.source !== fDes.contentWindow) return;
         const payload = event.data;
+        if (payload?.type === 'LOAD_DESIGN_INTO_EFFICIENCY_OPTIMIZER' && payload.design) {
+          pendingEfficiencyDesign = payload.design;
+          openApp('optimizer');
+          deliverPendingEfficiencyDesign();
+          return;
+        }
         if (!payload || payload.type !== 'LOAD_DESIGN_INTO_VISUALIZER' || !payload.design) return;
         pendingDesign = payload;
         document.getElementById('syncStatus').textContent = 'Preparing the 3D visualizer…';
@@ -269,7 +283,11 @@
         if (app === 'visualizer') {
           ensureVisualizerLoaded(); fVis.classList.remove('hidden'); navVis.classList.add('active-vis'); deliverPendingDesign();
         } else if (app === 'optimizer') {
-          if (!optLoaded) { fOpt.src = './efficiency-optimizer.html'; optLoaded = true; }
+          if (!optLoaded) {
+            fOpt.addEventListener('load', () => { optimizerReady = true; deliverPendingEfficiencyDesign(); }, { once: true });
+            fOpt.src = './efficiency-optimizer.html'; optLoaded = true;
+          }
+          deliverPendingEfficiencyDesign();
           fOpt.classList.remove('hidden'); navOpt.classList.add('active-opt');
         } else {
           if (!desLoaded && !desLoading) {
