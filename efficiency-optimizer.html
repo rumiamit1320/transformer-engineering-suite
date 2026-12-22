@@ -1,76 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Energy Efficiency & Lifecycle Optimizer</title>
 <link rel="stylesheet" href="./assets/tailwind.min.css"><link rel="stylesheet" href="./assets/fonts.css">
 <style>
-:root{color-scheme:dark}body{font-family:Inter,system-ui,sans-serif;background:#07101f;color:#e5edf8}.mono{font-family:"JetBrains Mono",monospace}
-.panel{background:rgba(15,23,42,.86);border:1px solid #26364d;border-radius:14px}.field{width:100%;background:#071426;border:1px solid #34465f;border-radius:8px;padding:9px;color:#e5edf8;font:inherit}.field:focus{outline:2px solid #38bdf8;outline-offset:1px}.muted{color:#91a4bd}.metric{font-variant-numeric:tabular-nums}.btn{border-radius:9px;padding:10px 15px;font-weight:600}.btn-primary{background:#0e7490;color:white}.btn-secondary{border:1px solid #3b4b62;background:#132239}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 10px;border-bottom:1px solid #26364d;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#9fb2ca;font-weight:600}.bar{height:8px;border-radius:8px;background:#1e334c;overflow:hidden}.bar>i{display:block;height:100%;background:#22c55e}.pill{font-size:11px;border:1px solid #36506b;border-radius:999px;padding:3px 8px;color:#a9c5df}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#060b16;color:#e2e8f0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.card{background:rgba(15,23,42,.85);border:1px solid rgba(51,65,85,.72);border-radius:.75rem}
+.subcard{background:rgba(2,6,23,.65);border:1px solid rgba(30,41,59,.9);border-radius:.625rem}
+.tab-btn{transition:all .15s ease}.tab-btn.active{background:rgba(14,165,233,.2);border-color:rgba(56,189,248,.65);color:#bae6fd;font-weight:600}
+.preset-btn.active{background:rgba(16,185,129,.2);border-color:rgba(52,211,153,.65);color:#a7f3d0;font-weight:600}
+input[type=number],select,input[type=text]{background:#020617;border:1px solid #334155;border-radius:.5rem;padding:.375rem .625rem;color:#f1f5f9;outline:none;width:100%}
+input[type=number]:focus,select:focus,input[type=text]:focus{border-color:#38bdf8}
+.metric{font-variant-numeric:tabular-nums}.muted{color:#94a3b8}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:9px 10px;border-bottom:1px solid #26364d;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:#9fb2ca;font-weight:600}
+.bar{height:8px;border-radius:8px;background:#1e334c;overflow:hidden}.bar>i{display:block;height:100%;background:#22c55e}
+.pill{font-size:11px;border:1px solid #36506b;border-radius:999px;padding:3px 8px;color:#a9c5df}
 </style>
 </head>
-<body class="min-h-screen">
-<header class="border-b border-slate-800 bg-slate-950/90 px-4 py-4 sm:px-7">
- <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3">
-  <div><div class="text-xs tracking-widest uppercase text-cyan-300 mono">Transformer Engineering Suite / Workspace 03</div><h1 class="text-xl sm:text-2xl font-bold mt-1">Energy Efficiency & Lifecycle Optimizer</h1><p class="text-xs muted mt-1">Distribution and power transformer loss evaluation, load-profile analysis and economic comparison</p></div>
-  <span class="pill">Engineering screening tool · SI units</span>
+
+<body class="min-h-screen flex flex-col">
+<header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+ <div class="mx-auto max-w-[1440px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-2.5">
+   <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 text-lg">↗</div>
+   <div><h1 class="text-sm sm:text-base font-semibold text-slate-100 leading-tight">Energy Efficiency &amp; Lifecycle Optimizer <span class="text-sky-400 mono text-xs ml-1.5">Distribution / Power</span></h1>
+   <p class="text-[11px] text-slate-400">Loss evaluation, load profile, efficiency and lifecycle cost analysis</p></div>
+  </div>
+  <div class="flex flex-wrap items-center gap-1.5 text-xs">
+   <span class="text-slate-400 hidden sm:inline mr-1">Transformer:</span>
+   <button id="loadDist" class="preset-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs">Distribution preset</button>
+   <button id="loadPower" class="preset-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs">Power preset</button>
+  </div>
  </div>
 </header>
-<main class="mx-auto max-w-7xl p-4 sm:p-7 space-y-5">
- <div class="panel p-4 sm:p-5">
-  <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">1. Transformer and operating assumptions</h2><p class="text-xs muted mt-1">Enter guaranteed or measured losses where available. Defaults are illustrative, not standard limits.</p></div><div class="flex gap-2"><button id="loadDist" class="btn btn-secondary text-xs">Distribution preset</button><button id="loadPower" class="btn btn-secondary text-xs">Power preset</button></div></div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
-   <label class="text-xs muted">Transformer class<select id="class" class="field mt-1"><option value="distribution">Distribution transformer</option><option value="power">Power transformer</option></select></label>
-   <label class="text-xs muted">Rated power (kVA)<input id="rating" class="field mt-1" type="number" min="1" step="1" value="630"></label>
-   <label class="text-xs muted">No-load loss P₀ (kW)<input id="p0" class="field mt-1" type="number" min="0" step="0.01" value="0.72"></label>
-   <label class="text-xs muted">Rated load loss Pₖ (kW)<input id="pk" class="field mt-1" type="number" min="0" step="0.01" value="6.5"></label>
-   <label class="text-xs muted">Rated power factor<input id="pf" class="field mt-1" type="number" min="0.1" max="1" step="0.01" value="0.9"></label>
-   <label class="text-xs muted">Auxiliary power at rated cooling (kW)<input id="aux" class="field mt-1" type="number" min="0" step="0.01" value="0.03"></label>
-   <label class="text-xs muted">Energy tariff (₹/kWh)<input id="tariff" class="field mt-1" type="number" min="0" step="0.01" value="8"></label>
-   <label class="text-xs muted">Annual operating hours<input id="hours" class="field mt-1" type="number" min="1" max="8760" step="1" value="8760"></label>
-  </div>
- </div>
- <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-  <section class="panel p-4 sm:p-5">
-   <h2 class="font-semibold">2. Load profile</h2><p class="text-xs muted mt-1">24 hourly average load fractions. The profile repeats for the specified operating hours.</p>
-   <div class="flex flex-wrap gap-2 mt-3"><button id="profileFlat" class="btn btn-secondary text-xs">Flat 50%</button><button id="profileDist" class="btn btn-secondary text-xs">Distribution daily</button><button id="profilePower" class="btn btn-secondary text-xs">Power daily</button></div>
-   <div id="profileGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3"></div>
-   <p class="text-xs muted mt-3">Enter load as % of rated kVA. Values above 100% are permitted for overload studies but will be flagged.</p>
-  </section>
-  <section class="panel p-4 sm:p-5">
-   <h2 class="font-semibold">3. Lifecycle economics</h2><p class="text-xs muted mt-1">Present-value factors are calculated from tariff escalation and discount assumptions.</p>
-   <div class="grid grid-cols-2 gap-3 mt-4">
-    <label class="text-xs muted">Evaluation period (years)<input id="years" class="field mt-1" type="number" min="1" max="50" value="25"></label>
-    <label class="text-xs muted">Discount rate (%/year)<input id="discount" class="field mt-1" type="number" min="0" max="30" step="0.1" value="8"></label>
-    <label class="text-xs muted">Energy price escalation (%/year)<input id="escalation" class="field mt-1" type="number" min="-10" max="30" step="0.1" value="4"></label>
-    <label class="text-xs muted">Purchase price (₹)<input id="purchase" class="field mt-1" type="number" min="0" step="1000" value="1800000"></label>
-    <label class="text-xs muted">Annual maintenance (₹)<input id="maintenance" class="field mt-1" type="number" min="0" step="1000" value="12000"></label>
-    <label class="text-xs muted">Load growth (%/year)<input id="growth" class="field mt-1" type="number" min="-20" max="30" step="0.1" value="0"></label>
-   </div>
-  </section>
- </div>
- <div class="flex flex-wrap gap-3"><button id="calculate" class="btn btn-primary">Calculate efficiency & lifecycle cost</button><button id="reset" class="btn btn-secondary">Reset inputs</button><span id="status" class="text-xs muted self-center" role="status" aria-live="polite"></span></div>
- <section id="results" class="space-y-5" aria-live="polite">
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <div class="panel p-4"><div class="text-xs muted">Annual loss energy</div><div id="annualLoss" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">kWh/year</div></div>
-   <div class="panel p-4"><div class="text-xs muted">Annual loss cost</div><div id="annualCost" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">₹/year</div></div>
-   <div class="panel p-4"><div class="text-xs muted">Optimum efficiency loading</div><div id="optLoad" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">P₀ = x²(Pₖ + Paux)</div></div>
-   <div class="panel p-4"><div class="text-xs muted">Lifecycle cost (PV)</div><div id="toc" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">purchase + loss + maintenance</div></div>
-  </div>
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-   <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Efficiency at rated-load fractions</h2><div id="efficiencyTable" class="table-wrap mt-3"></div></div>
-   <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Loss composition at profile average</h2><div id="lossBars" class="space-y-4 mt-4"></div><p id="profileSummary" class="text-xs muted mt-4"></p></div>
-  </div>
-  <div class="panel p-4 sm:p-5"><h2 class="font-semibold">Load-loss / no-load-loss sensitivity</h2><p class="text-xs muted mt-1">Illustrative trade-off: vary P₀ and Pₖ around the entered baseline. This is not a geometry optimizer and does not predict a new core or winding design.</p><div id="sensitivity" class="table-wrap mt-3"></div></div>
+<main class="mx-auto w-full max-w-[1440px] px-3 sm:px-4 py-3 space-y-3 flex-1">
+ <section class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs mono">
+  <div class="card px-3 py-2"><span class="text-[10px] text-slate-400 uppercase tracking-wider">Annual Loss Energy</span><div id="annualLoss" class="text-sm font-bold text-sky-300 mt-1">—</div><span class="text-[10px] text-slate-500">kWh/year</span></div>
+  <div class="card px-3 py-2"><span class="text-[10px] text-slate-400 uppercase tracking-wider">Annual Loss Cost</span><div id="annualCost" class="text-sm font-bold text-emerald-300 mt-1">—</div><span class="text-[10px] text-slate-500">₹/year</span></div>
+  <div class="card px-3 py-2"><span class="text-[10px] text-slate-400 uppercase tracking-wider">Optimum Loading</span><div id="optLoad" class="text-sm font-bold text-amber-300 mt-1">—</div><span class="text-[10px] text-slate-500">Loss-balance loading</span></div>
+  <div class="card px-3 py-2"><span class="text-[10px] text-slate-400 uppercase tracking-wider">Lifecycle Cost (PV)</span><div id="toc" class="text-sm font-bold text-teal-300 mt-1">—</div><span class="text-[10px] text-slate-500">₹ present value</span></div>
  </section>
- <div class="panel p-4 sm:p-5 border-amber-700/50"><h2 class="font-semibold text-amber-200">Engineering scope and limitations</h2><ul class="list-disc pl-5 text-xs muted space-y-1 mt-2">
+ <nav class="card p-1.5 flex flex-wrap items-center gap-1.5 text-xs" aria-label="Optimizer sections">
+  <button type="button" data-opt-tab="inputs" class="tab-btn active px-3 py-1.5 rounded-lg border border-transparent text-slate-300">1. Transformer Inputs</button>
+  <button type="button" data-opt-tab="profile" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300">2. Load Profile</button>
+  <button type="button" data-opt-tab="economics" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300">3. Lifecycle Economics</button>
+  <button type="button" data-opt-tab="results" class="tab-btn px-3 py-1.5 rounded-lg border border-transparent text-slate-300">4. Results &amp; Analysis</button>
+  <span id="status" class="text-[11px] text-slate-400 ml-auto px-2" role="status" aria-live="polite"></span>
+ </nav>
+ <section id="opt-panel-inputs" class="opt-panel card p-3 sm:p-4 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-sm font-bold text-slate-100">Transformer and operating assumptions</h2><p class="text-[11px] text-slate-400">Use guaranteed test data where available. Defaults are illustrative, not standard limits.</p></div><span class="pill">SI units</span></div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+   <label class="text-slate-400">Transformer class<select id="class" class="mt-1"><option value="distribution">Distribution transformer</option><option value="power">Power transformer</option></select></label>
+   <label class="text-slate-400">Rated power (kVA)<input id="rating" type="number" min="1" step="1" value="630" class="mt-1"></label>
+   <label class="text-slate-400">No-load loss P₀ (kW)<input id="p0" type="number" min="0" step="0.01" value="0.72" class="mt-1"></label>
+   <label class="text-slate-400">Rated load loss Pₖ (kW)<input id="pk" type="number" min="0" step="0.01" value="6.5" class="mt-1"></label>
+   <label class="text-slate-400">Rated power factor<input id="pf" type="number" min="0.1" max="1" step="0.01" value="0.9" class="mt-1"></label>
+   <label class="text-slate-400">Auxiliary power at rated cooling (kW)<input id="aux" type="number" min="0" step="0.01" value="0.03" class="mt-1"></label>
+   <label class="text-slate-400">Energy tariff (₹/kWh)<input id="tariff" type="number" min="0" step="0.01" value="8" class="mt-1"></label>
+   <label class="text-slate-400">Annual operating hours<input id="hours" type="number" min="1" max="8760" step="1" value="8760" class="mt-1"></label>
+  </div>
+ </section>
+ <section id="opt-panel-profile" class="opt-panel hidden card p-3 sm:p-4 space-y-3">
+  <div><h2 class="text-sm font-bold text-slate-100">24-hour load profile</h2><p class="text-[11px] text-slate-400">Hourly average load as a percentage of rated kVA. Profile repeats over annual operating hours.</p></div>
+  <div class="flex flex-wrap gap-1.5"><button id="profileFlat" class="preset-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs">Flat 50%</button><button id="profileDist" class="preset-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs">Distribution daily</button><button id="profilePower" class="preset-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs">Power daily</button></div>
+  <div id="profileGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2"></div>
+  <p class="text-[11px] text-slate-500">Values above 100% are permitted for overload studies, up to 150%.</p>
+ </section>
+ <section id="opt-panel-economics" class="opt-panel hidden card p-3 sm:p-4 space-y-3">
+  <div><h2 class="text-sm font-bold text-slate-100">Lifecycle economics</h2><p class="text-[11px] text-slate-400">Present-value analysis of energy losses and maintenance expenditure.</p></div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+   <label class="text-slate-400">Evaluation period (years)<input id="years" type="number" min="1" max="50" value="25" class="mt-1"></label>
+   <label class="text-slate-400">Discount rate (%/year)<input id="discount" type="number" min="0" max="30" step="0.1" value="8" class="mt-1"></label>
+   <label class="text-slate-400">Energy price escalation (%/year)<input id="escalation" type="number" min="-10" max="30" step="0.1" value="4" class="mt-1"></label>
+   <label class="text-slate-400">Purchase price (₹)<input id="purchase" type="number" min="0" step="1000" value="1800000" class="mt-1"></label>
+   <label class="text-slate-400">Annual maintenance (₹)<input id="maintenance" type="number" min="0" step="1000" value="12000" class="mt-1"></label>
+   <label class="text-slate-400">Load growth (%/year)<input id="growth" type="number" min="-20" max="30" step="0.1" value="0" class="mt-1"></label>
+  </div>
+ </section>
+ <div class="flex flex-wrap items-center gap-2 no-print"><button id="calculate" class="px-3.5 py-2 rounded-lg border border-sky-500/50 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 text-xs font-semibold">Calculate efficiency &amp; lifecycle cost</button><button id="reset" class="px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 text-xs">Reset inputs</button></div>
+ <section id="opt-panel-results" class="opt-panel hidden space-y-3" aria-live="polite">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+   <div class="card p-3 sm:p-4"><h2 class="text-sm font-bold text-slate-100">Efficiency at rated-load fractions</h2><div id="efficiencyTable" class="table-wrap mt-2"></div></div>
+   <div class="card p-3 sm:p-4"><h2 class="text-sm font-bold text-slate-100">Loss composition at profile average</h2><div id="lossBars" class="space-y-4 mt-3"></div><p id="profileSummary" class="text-[11px] text-slate-400 mt-3"></p></div>
+  </div>
+  <div class="card p-3 sm:p-4"><h2 class="text-sm font-bold text-slate-100">Load-loss / no-load-loss sensitivity</h2><p class="text-[11px] text-slate-400 mt-1">Parametric loss trade-off around entered baseline; this does not synthesize new core or winding geometry.</p><div id="sensitivity" class="table-wrap mt-2"></div></div>
+ </section>
+ <section class="card p-3 sm:p-4 border border-amber-500/30"><h2 class="text-sm font-bold text-amber-200">Engineering assumptions and limitations</h2><ul class="list-disc pl-5 text-[11px] text-slate-400 space-y-1 mt-2">
   <li>Loss model: Ptotal = P₀ + x²Pₖ + auxiliary power. Pₖ is treated as rated load loss at the entered reference condition.</li>
   <li>Temperature correction, harmonic stray-loss correction, detailed cooling/thermal networks, impedance constraints and short-circuit mechanical design are not inferred from these inputs.</li>
-  <li>Lifecycle economics use a constant real/nominal tariff-escalation and discount model. Confirm tax, demand charges, residual value and tariff structure separately.</li>
-  <li>This tool does not certify IS 1180, IEC 60076 or utility compliance. Use guaranteed test data, material curves and validated design calculations before procurement or manufacture.</li>
- </ul></div>
+  <li>Lifecycle economics use entered tariff escalation and discount assumptions. Confirm tax, demand charges, residual value and tariff structure separately.</li>
+  <li>This screening tool does not certify IS 1180, IEC 60076 or utility compliance. Validate with guaranteed test data and detailed design calculations.</li>
+ </ul></section>
 </main>
 <script>
+
 (function(){
  const $=id=>document.getElementById(id), ids=['class','rating','p0','pk','pf','aux','tariff','hours','years','discount','escalation','purchase','maintenance','growth'];
  const defaults={class:'distribution',rating:630,p0:.72,pk:6.5,pf:.9,aux:.03,tariff:8,hours:8760,years:25,discount:8,escalation:4,purchase:1800000,maintenance:12000,growth:0};
@@ -122,5 +149,7 @@
  });
 
 })();
+
 </script>
-</body></html>
+</body>
+</html>
