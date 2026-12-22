@@ -208,7 +208,7 @@
 
       function deliverPendingDesign() {
         if (!visReady || !pendingDesign) return;
-        fVis.contentWindow.postMessage(pendingDesign, location.origin);
+        fVis.contentWindow.postMessage(pendingDesign, '*');
         document.getElementById('syncStatus').textContent = 'Design transfer initiated; waiting for 3D model confirmation.';
       }
 
@@ -231,7 +231,8 @@
       }
 
       window.addEventListener('message', (event) => {
-        if (event.origin !== location.origin) return;
+        // srcdoc documents may have an opaque 'null' origin. Authenticate by
+        // the exact iframe WindowProxy instead of filtering on event.origin.
         if (event.source === fVis.contentWindow && event.data?.type === 'VISUALIZER_DESIGN_LOADED') {
           document.getElementById('syncStatus').textContent = 'The 3D visualizer confirmed that the design was loaded.';
           pendingDesign = null;
