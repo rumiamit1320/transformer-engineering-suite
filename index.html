@@ -206,7 +206,7 @@
         if (visLoaded) return;
         fVis.addEventListener('load', () => {
           visReady = true;
-          deliverPendingDesign();
+          setTimeout(deliverPendingDesign, 0);
         }, { once: true });
         fVis.srcdoc = VISUALIZER_DOC;
         visLoaded = true;
@@ -220,6 +220,7 @@
         pendingDesign = payload;
         ensureVisualizerLoaded();
         deliverPendingDesign();
+        openApp('visualizer');
       });
 
       function openApp(app) {
