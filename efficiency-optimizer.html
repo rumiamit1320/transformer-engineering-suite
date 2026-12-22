@@ -54,7 +54,7 @@
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
    <div class="panel p-4"><div class="text-xs muted">Annual loss energy</div><div id="annualLoss" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">kWh/year</div></div>
    <div class="panel p-4"><div class="text-xs muted">Annual loss cost</div><div id="annualCost" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">₹/year</div></div>
-   <div class="panel p-4"><div class="text-xs muted">Optimum efficiency loading</div><div id="optLoad" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">P₀ = x²Pₖ (loss-only)</div></div>
+   <div class="panel p-4"><div class="text-xs muted">Optimum efficiency loading</div><div id="optLoad" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">P₀ = x²(Pₖ + Paux)</div></div>
    <div class="panel p-4"><div class="text-xs muted">Lifecycle cost (PV)</div><div id="toc" class="metric text-2xl font-bold mt-2">—</div><div class="text-xs muted">purchase + loss + maintenance</div></div>
   </div>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -88,7 +88,7 @@
   const avg2=profile.reduce((s,x)=>s+(x/100)**2,0)/24,avg=profile.reduce((s,x)=>s+x/100,0)/24;
   const hours=n.hours, annualNoLoad=n.p0*hours, annualLoad=n.pk*avg2*hours, annualAux=n.aux*avg2*hours;
   const annualKwh=annualNoLoad+annualLoad+annualAux, annualCost=annualKwh*n.tariff;
-  const opt=n.pk>0?Math.sqrt(n.p0/n.pk):null;
+  const opt=(n.pk+n.aux)>0?Math.sqrt(n.p0/(n.pk+n.aux)):null;
   const pf=n.pf, fractions=[.25,.5,.75,1],eff=fractions.map(x=>{const out=x*n.rating*pf,loss=n.p0+x*x*n.pk+n.aux*x*x;return {x,loss,eff:out/(out+loss)*100};});
   const factor=pvFactor(n.discount/100,n.escalation/100,n.years);
   const maintenancePV=n.maintenance*Array.from({length:n.years},(_,i)=>Math.pow(1+n.escalation/100,i+1)/Math.pow(1+n.discount/100,i+1)).reduce((a,b)=>a+b,0);
@@ -111,6 +111,16 @@
  $('loadDist').addEventListener('click',()=>{Object.assign(profile,presets.distribution);Object.entries({...defaults,rating:630,p0:.72,pk:6.5,purchase:1800000}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
  $('loadPower').addEventListener('click',()=>{Object.assign(profile,presets.power);Object.entries({...defaults,class:'power',rating:10000,p0:8,pk:65,aux:0.8,purchase:18000000,tariff:7.5}).forEach(([k,v])=>$(k).value=v);renderProfile();calculate();});
  renderProfile();calculate();
+ window.addEventListener('message',event=>{
+  if(event.source!==window.parent || event.data?.type!=='APPLY_DESIGN_INPUTS' || !event.data.design) return;
+  const d=event.data.design;
+  if(Number.isFinite(Number(d.S_kva)) && Number(d.S_kva)>0) $('rating').value=Number(d.S_kva);
+  if(Number.isFinite(Number(d.P0_kw)) && Number(d.P0_kw)>=0) $('p0').value=Number(d.P0_kw);
+  if(Number.isFinite(Number(d.Pk_kw)) && Number(d.Pk_kw)>=0) $('pk').value=Number(d.Pk_kw);
+  $('status').textContent='Imported rating and calculated losses from Design Studio. Confirm transformer class, profile and economics.';
+  calculate();
+ });
+
 })();
 </script>
 </body></html>
