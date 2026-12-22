@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer Engineering Suite — 3D Visualizer &amp; Design Studio</title>
+  <meta name="description" content="Interactive transformer physics visualizer and preliminary design-estimation workspace." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -158,9 +159,15 @@
     </div>
 
     <!-- Isolated Full-Height App Frames (Zero CSS/JS/ID collisions, state preserved across switches) -->
-    <div class="flex-1 relative min-h-0 bg-[#060b16]">
-      <iframe id="frameVisualizer" title="3D Physics & Fault Visualizer" class="w-full h-full border-0 hidden"></iframe>
-      <iframe id="frameDesigner" title="Power Transformer Design Studio" class="w-full h-full border-0 hidden"></iframe>
+    <div class="flex-1 min-h-0 bg-[#060b16] flex flex-col">
+      <p id="engineeringNotice" class="mx-3 mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] leading-relaxed text-amber-100" role="note">
+        Educational and preliminary design estimates only. Validate ratings, losses, thermal limits, protection settings, and standards compliance using approved calculations and project data before engineering use.
+      </p>
+      <p id="syncStatus" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="flex-1 relative min-h-0">
+        <iframe id="frameVisualizer" title="3D Physics & Fault Visualizer" class="w-full h-full border-0 hidden"></iframe>
+        <iframe id="frameDesigner" title="Power Transformer Design Studio" class="w-full h-full border-0 hidden"></iframe>
+      </div>
     </div>
   </div>
 
@@ -177,24 +184,57 @@
       const navDes = document.getElementById('navDesBtn');
 
       let visLoaded = false;
+      let visReady = false;
       let desLoaded = false;
+      let pendingDesign = null;
+
+      function buildDesignerDocument() {
+        const snapshotEscaper = "function escapeHtml(value) { return String(value).replace(/[&<>\\\"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\\\"': '&quot;', \"'\": '&#39;' }[char])); }\\n\\n      function renderSnapshots() {";
+        return DESIGNER_DOC
+          .replace('function renderSnapshots() {', snapshotEscaper)
+          .replace('${s.label}', '${escapeHtml(s.label)}')
+          .replace('id=\"outDesignAlerts\"', 'id=\"outDesignAlerts\" role=\"status\" aria-live=\"polite\"');
+      }
+
+      function deliverPendingDesign() {
+        if (!visReady || !pendingDesign) return;
+        fVis.contentWindow.postMessage(pendingDesign, '*');
+        document.getElementById('syncStatus').textContent = 'The current design was sent to the 3D visualizer.';
+      }
+
+      function ensureVisualizerLoaded() {
+        if (visLoaded) return;
+        fVis.addEventListener('load', () => {
+          visReady = true;
+          deliverPendingDesign();
+        }, { once: true });
+        fVis.srcdoc = VISUALIZER_DOC;
+        visLoaded = true;
+      }
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== fDes.contentWindow) return;
+        const payload = event.data;
+        if (!payload || payload.type !== 'LOAD_DESIGN_INTO_VISUALIZER' || !payload.design) return;
+
+        pendingDesign = payload;
+        ensureVisualizerLoaded();
+        deliverPendingDesign();
+      });
 
       function openApp(app) {
         landing.classList.add('hidden');
         shell.classList.remove('hidden');
 
         if (app === 'visualizer') {
-          if (!visLoaded) {
-            fVis.srcdoc = VISUALIZER_DOC;
-            visLoaded = true;
-          }
+          ensureVisualizerLoaded();
           fVis.classList.remove('hidden');
           fDes.classList.add('hidden');
           navVis.classList.add('active-vis');
           navDes.classList.remove('active-des');
         } else {
           if (!desLoaded) {
-            fDes.srcdoc = DESIGNER_DOC;
+            fDes.srcdoc = buildDesignerDocument();
             desLoaded = true;
           }
           fDes.classList.remove('hidden');
