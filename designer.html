@@ -149,6 +149,7 @@
       <div class="flex items-center gap-2">
         <span id="designStatusBadge" class="px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 mono text-[11px]">IS 2026 Checks: OK</span>
         <button id="btnSendTo3D" type="button" title="Push this exact design into the 3D Physics & Fault Visualizer" class="px-2.5 py-1 rounded-md border border-sky-500/50 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-[11px] font-semibold transition">Visualize in 3D &rarr;</button>
+        <button id="btnSendToOptimizer" type="button" title="Transfer calculated rating and losses to the energy optimizer" class="px-2.5 py-1 rounded-md border border-cyan-500/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 text-[11px] font-semibold transition">Optimize efficiency &rarr;</button>
       </div>
     </nav>
 
@@ -1948,6 +1949,19 @@
         }
       }
 
+      function sendDesignToOptimizer() {
+        const d = window.__lastDesign;
+        const btn = document.getElementById('btnSendToOptimizer');
+        if (!d) {
+          if (btn) { const old = btn.textContent; btn.textContent = 'Calculate design first'; setTimeout(() => btn.textContent = old, 2200); }
+          return;
+        }
+        window.parent.postMessage({
+          type: 'LOAD_DESIGN_INTO_EFFICIENCY_OPTIMIZER',
+          design: { S_kva: d.p.S_kva, P0_kw: d.P0_kw, Pk_kw: d.Pk_kw, transformerClass: d.p.S_kva <= 2500 ? 'distribution' : 'power' }
+        }, '*');
+      }
+
       // ============================================================
       // 5. GLOSSARY RENDERING & FILTERING
       // ============================================================
@@ -2050,6 +2064,7 @@
       document.getElementById('btnExportCsv').addEventListener('click', exportGtpCsv);
       document.getElementById('btnPrintGtp').addEventListener('click', () => window.print());
       document.getElementById('btnSendTo3D').addEventListener('click', sendDesignTo3D);
+      document.getElementById('btnSendToOptimizer').addEventListener('click', sendDesignToOptimizer);
       document.getElementById('btnSaveSnap').addEventListener('click', addSnapshot);
       document.getElementById('btnClearSnaps').addEventListener('click', () => { saveSnaps([]); renderSnapshots(); });
       document.getElementById('inDerateAmb').addEventListener('input', computeDesign);
