@@ -249,7 +249,7 @@
               if (!response.ok) throw new Error(`designer.html returned HTTP ${response.status}`);
               return response.text();
             }).then(html => {
-              fDes.srcdoc = buildDesignerDocument(html); desLoaded = true; desLoading = false;
+              fDes.addEventListener('load', () => { desLoaded = true; desLoading = false; }, { once: true }); fDes.srcdoc = buildDesignerDocument(html);
             }).catch(error => {
               desLoading = false;
               document.getElementById('syncStatus').textContent = `Design Studio failed to load: ${error.message}`;

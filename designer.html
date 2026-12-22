@@ -2060,6 +2060,10 @@
       initCharts();
       renderGlossary('');
       applyPreset('10');
+      if (window.__lastDesign) {
+        document.documentElement.dataset.designReady = 'true';
+        window.dispatchEvent(new CustomEvent('transformer-design-ready'));
+      }
     })();
   </script>
 </body>
