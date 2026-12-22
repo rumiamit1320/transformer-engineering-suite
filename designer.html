@@ -252,7 +252,7 @@
                   <option value="4">Level 4 (High Efficiency)</option>
                   <option value="5">Level 5 (Highest Efficiency)</option>
                 </select>
-                <button id="btnOptimizeStd" type="button" title="Search K, Bm, J, and oil duct to meet selected Energy Efficiency Level and %Z at lowest material cost" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold transition">Optimize</button>
+                <button id="btnOptimizeStd" type="button" title="Search K, Bm, J, and oil duct to meet selected Energy Efficiency Level and %Z at lowest material cost" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold transition">Design to Level</button>
               </div>
               <span id="optStatusHint" class="text-[10px] text-slate-500 block mt-0.5">Checks 50% &amp; 100% Max Total Losses (W) and %Z for 16&ndash;2500 kVA</span>
             </label>
@@ -273,12 +273,14 @@
             </label>
             <label class="block">
               <span class="text-slate-300 font-medium block mb-1">Core Flux B<sub>m</sub> (T)</span>
-              <input id="inBm" type="number" min="1.20" max="1.80" step="0.01" value="1.65" class="mono text-cyan-300" />
+              <input id="inBm" type="number" min="1.00" max="1.80" step="0.01" value="1.65" class="mono text-cyan-300" />
               <span class="text-[10px] text-slate-500 block mt-0.5">CRGO safe: 1.60&ndash;1.72 T</span>
             </label>
             <label class="block col-span-2">
               <span class="text-slate-300 font-medium block mb-1">CRGO Silicon Steel Grade (50 Hz Loss @ 1.65 T)</span>
               <select id="inCrgo" class="mono">
+                <option value="0.42">Amorphous Metal 2605SA1 (0.28 W/kg @ 1.35 T)</option>
+                <option value="0.72">20ZDKH Ultra-Low-Loss Laser (0.72 W/kg, 0.20 mm)</option>
                 <option value="0.88">23ZDKH / Hi-B Laser (0.88 W/kg, 0.23 mm)</option>
                 <option value="1.02" selected>27M4 Standard CRGO (1.02 W/kg, 0.27 mm)</option>
                 <option value="1.18">30M5 Economy CRGO (1.18 W/kg, 0.30 mm)</option>
@@ -323,7 +325,7 @@
           <div class="grid grid-cols-2 gap-2.5">
             <label class="block">
               <span class="text-slate-300 font-medium block mb-1">Current Density J (A/mm&sup2;)</span>
-              <input id="inJ" type="number" min="1.6" max="4.5" step="0.1" value="2.9" class="mono text-amber-300" />
+              <input id="inJ" type="number" min="0.6" max="4.5" step="0.1" value="2.9" class="mono text-amber-300" />
               <span class="text-[10px] text-slate-500 block mt-0.5">Copper ONAN: 2.4&ndash;3.2</span>
             </label>
             <label class="block">
@@ -389,7 +391,7 @@
               <span class="font-semibold text-amber-300">Current Density J (A/mm&sup2;)</span>
               <span id="sensJVal" class="mono text-amber-200 font-bold">2.90 A/mm&sup2;</span>
             </div>
-            <input id="slideJ" type="range" min="1.6" max="4.5" step="0.1" value="2.9" class="w-full accent-amber-400" />
+            <input id="slideJ" type="range" min="0.6" max="4.5" step="0.1" value="2.9" class="w-full accent-amber-400" />
             <div id="outSensJ" class="space-y-1 mono text-[11px] text-slate-300"></div>
           </div>
 
@@ -399,7 +401,7 @@
               <span class="font-semibold text-cyan-300">Core Flux Density B<sub>m</sub> (T)</span>
               <span id="sensBmVal" class="mono text-cyan-200 font-bold">1.65 T</span>
             </div>
-            <input id="slideBm" type="range" min="1.20" max="1.80" step="0.01" value="1.65" class="w-full accent-cyan-400" />
+            <input id="slideBm" type="range" min="1.00" max="1.80" step="0.01" value="1.65" class="w-full accent-cyan-400" />
             <div id="outSensBm" class="space-y-1 mono text-[11px] text-slate-300"></div>
           </div>
         </div>
@@ -973,13 +975,13 @@
           tapStep,
           tapNom,
           K: Math.max(0.25, parseFloat(document.getElementById('inK').value) || 0.55),
-          Bm: Math.max(1.0, parseFloat(document.getElementById('inBm').value) || 1.65),
+          Bm: Math.max(0.90, parseFloat(document.getElementById('inBm').value) || 1.65),
           wSp165: parseFloat(document.getElementById('inCrgo').value) || 1.02,
           ks: Math.max(0.85, Math.min(0.99, parseFloat(document.getElementById('inKs').value) || 0.97)),
           kc: Math.max(0.70, Math.min(0.95, parseFloat(document.getElementById('inKc').value) || 0.90)),
           kb: Math.max(1.0, parseFloat(document.getElementById('inKb').value) || 1.20),
           hwWw: Math.max(1.5, parseFloat(document.getElementById('inHwWw').value) || 2.8),
-          J: Math.max(1.2, parseFloat(document.getElementById('inJ').value) || 2.9),
+          J: Math.max(0.50, parseFloat(document.getElementById('inJ').value) || 2.9),
           Kw: Math.max(0.15, Math.min(0.45, parseFloat(document.getElementById('inKw').value) || 0.28)),
           dOil_mm: Math.max(4, parseFloat(document.getElementById('inDoil').value) || 20),
           dPb_mm: Math.max(1, parseFloat(document.getElementById('inDpb').value) || 10),
@@ -1663,7 +1665,7 @@
         const stdRow = p.Vhv_kv <= 12.5 ? STD_11KV_LOSSES.find(row => Math.abs(row.kva - p.S_kva) < 0.5) : null;
         const hint = document.getElementById('optStatusHint');
         if (!stdRow) {
-          hint.textContent = 'Auto-Optimizer requires an 11 kV class preferred Table 3/6 rating (16–2500 kVA).';
+          hint.textContent = 'Select an 11 kV class Table 3/6 rating (16–2500 kVA) in Card A or click any row in Tab 4 first.';
           hint.className = 'text-[10px] text-amber-300 block mt-0.5';
           return;
         }
@@ -1680,74 +1682,93 @@
         const Ihv_ph = hvDelta ? S_va / (3 * Vhv_ph) : S_va / (Math.sqrt(3) * p.Vhv_kv * 1000);
         const Ilv_ph = lvDelta ? S_va / (3 * Vlv_ph) : S_va / (Math.sqrt(3) * p.Vlv_kv * 1000);
 
+        // Try current core steel first, then step up to lower-loss grades.
+        const allGrades = [
+          { val: '1.18', wSp165: 1.18, name: '30M5 CRGO', maxBm: 1.68 },
+          { val: '1.02', wSp165: 1.02, name: '27M4 CRGO', maxBm: 1.68 },
+          { val: '0.88', wSp165: 0.88, name: '23ZDKH Hi-B', maxBm: 1.68 },
+          { val: '0.72', wSp165: 0.72, name: '20ZDKH Laser', maxBm: 1.68 },
+          { val: '0.42', wSp165: 0.42, name: 'Amorphous Metal', maxBm: 1.38 }
+        ];
+        const curIdx = Math.max(0, allGrades.findIndex(g => Math.abs(g.wSp165 - p.wSp165) < 0.03));
+        const tryGrades = allGrades.slice(curIdx);
+
         let best = null;
-        const jMin = isAl ? 1.0 : 1.6, jMax = isAl ? 2.2 : 3.4;
-        for (let K = 0.36; K <= 0.68; K += 0.03) {
-          for (let Bm = 1.40; Bm <= 1.70; Bm += 0.04) {
-            for (let J = jMin; J <= jMax; J += 0.15) {
-              for (let dOil = 6; dOil <= 28; dOil += 2) {
-                const Nlv = Math.max(4, Math.round(Vlv_ph / (K * Math.sqrt(p.S_kva))));
-                const Et = Vlv_ph / Nlv;
-                const Nhv = Math.max(8, Math.round(Nlv * (Vhv_ph / Vlv_ph)));
-                const phiM = Et / (4.44 * p.f);
-                const Ac = phiM / Bm;
-                const dCore = Math.sqrt((4 * (Ac / p.ks)) / (Math.PI * p.kc));
-                const Aw = p.S_kva / (3.33 * p.f * Bm * (J * 1e6) * p.Kw * Ac * 1e-3);
-                const Ww = Math.sqrt(Aw / p.hwWw);
-                const Hw = Ww * p.hwWw;
-                const W_frame = 2 * (dCore + Ww) + dCore;
-                const W_core = (3 * Ac * Hw + 2 * Ac * 1.05 * W_frame) * 7650;
-                const wSp = p.wSp165 * Math.pow(Bm / 1.65, 2.1) * Math.pow(p.f / 50, 1.3);
-                const P0_kw = (W_core * wSp * p.kb) / 1000;
+        let chosenGrade = null;
+        const jMin = isAl ? 0.65 : 0.85;
+        const jMax = isAl ? 2.4 : 3.3;
 
-                const aHv = Ihv_ph / J, aLv = Ilv_ph / J;
-                const dDuct = (dOil + p.dPb_mm) / 1000;
-                const rLvIn = dCore / 2 + Math.max(0.006, 0.006 + 0.00035 * p.Vlv_kv);
-                const tLv = Math.max(0.006, (Nlv * aLv * 1e-6) / (0.50 * Hw * 0.88));
-                const rHvIn = rLvIn + tLv + dDuct;
-                const tHv = Math.max(0.008, (Nhv * aHv * 1e-6) / (0.44 * Hw * 0.88));
-                const lmtLv = Math.PI * 2 * (rLvIn + tLv / 2);
-                const lmtHv = Math.PI * 2 * (rHvIn + tHv / 2);
-                const lmtDuct = Math.PI * 2 * (rLvIn + tLv + dDuct / 2);
-                const Pcu_dc = (3 * (Ilv_ph * Ilv_ph * (rho75 * Nlv * lmtLv / aLv) + Ihv_ph * Ihv_ph * (rho75 * Nhv * lmtHv / aHv))) / 1000;
-                const Pk_kw = Pcu_dc * (1 + p.strayPct / 100);
-                const W_cu = 3 * rhoCond * (Nlv * lmtLv * aLv * 1e-6 + Nhv * lmtHv * aHv * 1e-6);
+        for (const grade of tryGrades) {
+          for (let K = 0.28; K <= 0.72; K += 0.04) {
+            for (let Bm = 1.05; Bm <= grade.maxBm + 0.001; Bm += 0.06) {
+              for (let J = jMin; J <= jMax + 0.001; J += 0.15) {
+                for (let dOil = 4; dOil <= 34; dOil += 3) {
+                  const Nlv = Math.max(4, Math.round(Vlv_ph / (K * Math.sqrt(p.S_kva))));
+                  const Et = Vlv_ph / Nlv;
+                  const Nhv = Math.max(8, Math.round(Nlv * (Vhv_ph / Vlv_ph)));
+                  const phiM = Et / (4.44 * p.f);
+                  const Ac = phiM / Bm;
+                  const dCore = Math.sqrt((4 * (Ac / p.ks)) / (Math.PI * p.kc));
+                  const Aw = p.S_kva / (3.33 * p.f * Bm * (J * 1e6) * p.Kw * Ac * 1e-3);
+                  const Ww = Math.sqrt(Aw / p.hwWw);
+                  const Hw = Ww * p.hwWw;
+                  const W_frame = 2 * (dCore + Ww) + dCore;
+                  const W_core = (3 * Ac * Hw + 2 * Ac * 1.05 * W_frame) * 7650;
+                  const wSp = grade.wSp165 * Math.pow(Bm / 1.65, 2.1) * Math.pow(p.f / 50, 1.3);
+                  const P0_kw = (W_core * wSp * p.kb) / 1000;
 
-                const p50 = (P0_kw + 0.25 * Pk_kw) * 1000;
-                const p100 = (P0_kw + Pk_kw) * 1000;
-                if (p50 > lim50 || p100 > lim100) continue;
+                  const aHv = Ihv_ph / J, aLv = Ilv_ph / J;
+                  const dDuct = (dOil + p.dPb_mm) / 1000;
+                  const rLvIn = dCore / 2 + Math.max(0.006, 0.006 + 0.00035 * p.Vlv_kv);
+                  const tLv = Math.max(0.006, (Nlv * aLv * 1e-6) / (0.50 * Hw * 0.88));
+                  const rHvIn = rLvIn + tLv + dDuct;
+                  const tHv = Math.max(0.008, (Nhv * aHv * 1e-6) / (0.44 * Hw * 0.88));
+                  const lmtLv = Math.PI * 2 * (rLvIn + tLv / 2);
+                  const lmtHv = Math.PI * 2 * (rHvIn + tHv / 2);
+                  const lmtDuct = Math.PI * 2 * (rLvIn + tLv + dDuct / 2);
+                  const Pcu_dc = (3 * (Ilv_ph * Ilv_ph * (rho75 * Nlv * lmtLv / aLv) + Ihv_ph * Ihv_ph * (rho75 * Nhv * lmtHv / aHv))) / 1000;
+                  const Pk_kw = Pcu_dc * (1 + p.strayPct / 100);
+                  const W_cu = 3 * rhoCond * (Nlv * lmtLv * aLv * 1e-6 + Nhv * lmtHv * aHv * 1e-6);
 
-                const dEff = dDuct + (tLv + tHv) / 3;
-                const pctX = ((2 * Math.PI * p.f * mu0 * (Nhv * Ihv_ph) * lmtDuct * dEff * p.kRog) / (Et * Hw * 0.90)) * 100;
-                const pctR = (Pk_kw / p.S_kva) * 100;
-                const pctZ = Math.hypot(pctR, pctX);
-                if (Math.abs(pctZ - stdRow.z) / stdRow.z > 0.10) continue;
+                  const p50 = (P0_kw + 0.25 * Pk_kw) * 1000;
+                  const p100 = (P0_kw + Pk_kw) * 1000;
+                  if (p50 > lim50 || p100 > lim100) continue;
 
-                const cost = W_core * p.rateCrgo + W_cu * p.rateCond;
-                if (!best || cost < best.cost) {
-                  best = { K, Bm, J, dOil, cost, p50, p100, pctZ };
+                  const dEff = dDuct + (tLv + tHv) / 3;
+                  const pctX = ((2 * Math.PI * p.f * mu0 * (Nhv * Ihv_ph) * lmtDuct * dEff * p.kRog) / (Et * Hw * 0.90)) * 100;
+                  const pctR = (Pk_kw / p.S_kva) * 100;
+                  const pctZ = Math.hypot(pctR, pctX);
+                  if (Math.abs(pctZ - stdRow.z) / stdRow.z > 0.10) continue;
+
+                  const cost = W_core * p.rateCrgo + W_cu * p.rateCond;
+                  if (!best || cost < best.cost) {
+                    best = { K, Bm, J, dOil, cost, p50, p100, pctZ };
+                    chosenGrade = grade;
+                  }
                 }
               }
             }
           }
+          if (best) break;
         }
 
-        if (best) {
+        if (best && chosenGrade) {
+          document.getElementById('inCrgo').value = chosenGrade.val;
           document.getElementById('inK').value = best.K.toFixed(2);
           document.getElementById('inBm').value = best.Bm.toFixed(2);
           document.getElementById('inJ').value = best.J.toFixed(2);
           document.getElementById('inDoil').value = Math.round(best.dOil);
           document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
           computeDesign();
-          hint.textContent = `Optimized Level ${p.eeLevel}: ${best.p50.toFixed(0)}/${best.p100.toFixed(0)} W, %Z=${best.pctZ.toFixed(2)}% (K=${best.K.toFixed(2)}, Bm=${best.Bm.toFixed(2)}, J=${best.J.toFixed(2)}).`;
+          hint.textContent = `Level ${p.eeLevel} PASS (${chosenGrade.name}): ${best.p50.toFixed(0)}/${best.p100.toFixed(0)} W, %Z=${best.pctZ.toFixed(2)}% (K=${best.K.toFixed(2)}, Bm=${best.Bm.toFixed(2)} T, J=${best.J.toFixed(2)} A/mm²).`;
           hint.className = 'text-[10px] text-emerald-300 block mt-0.5';
         } else {
-          hint.textContent = `No Feasible ${p.conductor} match found for Level ${p.eeLevel} — try Hi-B CRGO (0.88 W/kg) or Copper.`;
+          hint.textContent = `Could not meet Level ${p.eeLevel} with current constraints — try switching to Copper or lowering Stray %.`;
           hint.className = 'text-[10px] text-rose-300 block mt-0.5';
         }
       }
 
-      function exportGtpCsv() {
+            function exportGtpCsv() {
         const d = window.__lastDesign;
         if (!d) return;
         const rows = [
