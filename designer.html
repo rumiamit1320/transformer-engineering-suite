@@ -1940,7 +1940,7 @@
         if (window.parent && window.parent !== window) {
           // srcdoc iframes inherit the suite origin; document.referrer may be empty.
           // Use the known same-origin target instead of parsing the referrer as a URL.
-          window.parent.postMessage(payload, window.location.origin);
+          window.parent.postMessage(payload, '*');
         } else if (btn) {
           const original = btn.textContent;
           btn.textContent = 'Open in Suite to sync';
