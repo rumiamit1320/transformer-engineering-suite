@@ -1958,7 +1958,7 @@
         }
         window.parent.postMessage({
           type: 'LOAD_DESIGN_INTO_EFFICIENCY_OPTIMIZER',
-          design: { S_kva: d.p.S_kva, P0_kw: d.P0_kw, Pk_kw: d.Pk_kw, transformerClass: d.p.S_kva <= 2500 ? 'distribution' : 'power' }
+          design: { S_kva: d.p.S_kva, P0_kw: d.P0_kw, Pk_kw: d.Pk_kw }
         }, '*');
       }
 
