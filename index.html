@@ -186,11 +186,21 @@
       let pendingDesign = null;
 
       function buildDesignerDocument(designerDoc) {
-        const snapshotEscaper = "function escapeHtml(value) { return String(value).replace(/[&<>\\\"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\\\"': '&quot;', \"'\": '&#39;' }[char])); }\\n\\n      function renderSnapshots() {";
+        const snapshotEscaper = `function escapeHtml(value) {
+          return String(value).replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+          }[char]));
+        }
+
+        function renderSnapshots() {`;
         return designerDoc
           .replace('function renderSnapshots() {', snapshotEscaper)
           .replace('${s.label}', '${escapeHtml(s.label)}')
-          .replace('id=\"outDesignAlerts\"', 'id=\"outDesignAlerts\" role=\"status\" aria-live=\"polite\"')
+          .replace('id="outDesignAlerts"', 'id="outDesignAlerts" role="status" aria-live="polite"')
           .replace('IS 2026 Checks: OK', 'Indicative checks')
           .replace('IS 2026 Checks: ALL PASS', 'Indicative checks: review required')
           .replace('All IS 2026 / IEC 60076 checks passed:', 'Indicative checks within configured limits — verify against project requirements:');
